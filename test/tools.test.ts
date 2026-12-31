@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { FileTree } from '../src/shared/file-tree.ts';
+import { JsonFile } from '../src/shared/json-file.ts';
+import { PackageFolders } from '../src/shared/package-folders.ts';
+import { ProgramRunner } from '../src/tools/program-runner.ts';
+import { ToolChecker } from '../src/tools/tool-checker.ts';
+import { ToolDownloader } from '../src/tools/tool-downloader.ts';
+import { ToolMaker } from '../src/tools/tool-maker.ts';
+import { ToolPacker } from '../src/tools/tool-packer.ts';
+import { ToolPublisher } from '../src/tools/tool-publisher.ts';
+import type { ToolRecipe } from '../src/tools/tool-recipe.ts';
+import { ToolSplitter } from '../src/tools/tool-splitter.ts';
+import { ToolUnpacker } from '../src/tools/tool-unpacker.ts';
+import { Fixtures } from './fixtures.ts';
+
+const windows = process.env.SystemRoot!, tar = join(windows, 'System32/tar.exe');
+
+/** A small program of Windows stands for the tool, with a file that is too large for one package. */
+async function sample(fixtures: Fixtures, change: Partial<ToolRecipe> = {}) {
+  const dir = fixtures.temporaryDir(), source = join(dir, 'source'), tree = new FileTree(), runner = new ProgramRunner(process.env.npm_execpath);
+  mkdirSync(join(source, 'root/bin'), { recursive: true });
+  cpSync(join(windows, 'System32/where.exe'), join(source, 'root/bin/tool.exe'));
+  fixtures.write(source, { 'root/share/man/page.txt': 'nobody needs this', 'root/LICENSE': 'free', 'outside.txt': 'not taken' });
+  writeFileSync(join(source, 'root/large.bin'), randomBytes(250_000));
+  await runner.run(tar, ['-cf', join(dir, 'tool.tar'), '-C', source, '.'], dir);
+  const archive = readFileSync(join(dir, 'tool.tar'));
+  const recipe: ToolRecipe = {
+    title: 'A sample', version: '1.2.3-1', license: 'MIT', homepage: 'https://example.com',
+    downloads: [{ url: URL.createObjectURL(new Blob([archive])), sha256: createHash('sha256').update(archive).digest('hex'), take: 'root/', into: 'inner/' }],
+    leaveOut: ['^inner/share/man/'], adds: { 'inner/NOTICE': 'added' }, paths: ['inner/bin'], samples: { 'here.txt': '' },
+    checks: [{ program: '{tool}/inner/bin/tool.exe', options: ['/r', '{scratch}', 'here.txt'], says: 'here.txt' }], sources: [], ...change,
+  };
+  const folder = join(dir, 'made'), work = join(folder, 'check'), limit = 100_000;
+  const maker = new ToolMaker(
+    'sample', recipe, folder, tree, new ToolDownloader(tree, join(dir, 'downloads')), new ToolUnpacker(tree, runner, tar), new ToolSplitter(tree, limit * 0.93),
+    new ToolPacker(tree, runner, 'https://github.com/example/example', limit),
+    new ToolChecker(tree, runner, new PackageFolders(join(work, 'package.json'), work, tree, new JsonFile(join(work, 'joined.json'), {})), tar, windows),
+    new ToolPublisher(runner, dir, 'main'), new JsonFile(join(folder, 'made.json'), { names: [], hashes: [] }),
+  );
+  return { maker, folder, work };
+}
+
+test('a tool becomes packages below the limit, which an app can put together again', async (t) => {
+  const { maker, folder, work } = await sample(new Fixtures(t));
+  await maker.make();
+  assert.ok(readdirSync(join(folder, 'packages')).length >= 3);
+  assert.deepEqual(await new FileTree().list(join(work, 'gunesis-game-sample')), ['inner/LICENSE', 'inner/NOTICE', 'inner/bin/tool.exe', 'inner/large.bin']);
+  assert.ok(existsSync(join(folder, 'made.json')));
+
+  // What was changed after the checks is not published.
+  writeFileSync(join(folder, 'packages', readdirSync(join(folder, 'packages'))[0]), 'changed');
+  await assert.rejects(maker.publish(), /not made and checked/);
+});
+
+test('a download that is not the expected file is refused', async (t) => {
+  const { maker, folder } = await sample(new Fixtures(t), { sources: [{ url: 'data:text/plain,other', sha256: '0'.repeat(64) }] });
+  await assert.rejects(maker.make(), /is not the file that the recipe means/);
+  assert.ok(!existsSync(join(folder, 'made.json')));
+  await assert.rejects(maker.publish(), /not made and checked/);
+});
+
+test('a tool that does not work is not published', async (t) => {
+  const { maker } = await sample(new Fixtures(t), { checks: [{ program: '{tool}/inner/bin/tool.exe', options: ['/?'], says: 'something else' }] });
+  await assert.rejects(maker.make(), /did not say "something else"/);
+  await assert.rejects(maker.publish(), /not made and checked/);
+});
+
+test('an app notices that a piece of a tool is missing or from another version', async (t) => {
+  const fixtures = new Fixtures(t), dir = fixtures.temporaryDir();
+  const joined = async (dependencies: Record<string, string>) => {
+    fixtures.write(dir, { 'package.json': JSON.stringify({ name: 'app', version: '1.0.0', dependencies }) });
+    for (const [name, version] of Object.entries(dependencies)) fixtures.write(join(dir, 'node_modules', name), { 'package.json': JSON.stringify({ name, version, pieces: 2 }), [`src/${name.at(-1)}.txt`]: version });
+    return new PackageFolders(join(dir, 'package.json'), dir, new FileTree(), new JsonFile(join(dir, 'joined.json'), {})).joined('@x/tool-');
+  };
+  await assert.rejects(joined({ '@x/tool-1': '1.0.0' }), /has 2 packages, and 1 are in the dependencies/);
+  await assert.rejects(joined({ '@x/tool-1': '1.0.0', '@x/tool-2': '1.0.1' }), /do not have the same version/);
+  assert.deepEqual(await new FileTree().list(await joined({ '@x/tool-1': '1.0.0', '@x/tool-2': '1.0.0' })), ['1.txt', '2.txt']);
+});

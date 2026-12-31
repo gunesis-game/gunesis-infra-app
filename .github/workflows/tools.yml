@@ -1,0 +1,64 @@
+name: Tools
+
+# Only runs when someone starts it. Makes the packages of a tool from its official downloads and checks them. They are only
+# published if that was chosen: first the source, if the licence asks for it, as a release here, and then the packages.
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: Which tool
+        type: choice
+        options: [gcc, python]
+      publish:
+        description: Publish it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency: tools
+
+jobs:
+  tool:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false
+      # Stores only the variable's name; the token itself exists just in the steps that use it.
+      - run: |
+          pnpm config set --location=global "@gunesis-game:registry" https://npm.pkg.github.com/
+          pnpm config set --location=global "//npm.pkg.github.com/:_authToken" '${GITHUB_TOKEN}'
+        shell: bash
+      # Everything that is written into a repo is committed, so installing must not change or add a file.
+      - run: |
+          pnpm install --frozen-lockfile
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm run tools make "$TOOL"
+        shell: bash
+        env:
+          TOOL: ${{ inputs.tool }}
+      - if: inputs.publish
+        run: pnpm run tools publish "$TOOL"
+        shell: bash
+        env:
+          TOOL: ${{ inputs.tool }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}

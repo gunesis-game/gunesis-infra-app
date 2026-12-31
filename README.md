@@ -89,6 +89,17 @@ A test is a program that is started, ends by itself with 0, in time, and has wri
 
 Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own.
 
+### The compiler and Python
+
+They come as packages of their own, in pieces that are small enough for cf-infra. An app adds **all** pieces of a tool to its dependencies, in the same version, and `place.joined` puts them together in the app's folder. If a piece is missing, it says so. The numbers of the pieces are in the output of the workflow that made them.
+
+| Tool | In `build` | What it is |
+|---|---|---|
+| GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc-'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
+| Python 3.13.17 | `join(await place.joined('@gunesis-game/python-'), 'python.exe')` | With SCons and zstandard, for Godot's build |
+
+The compiler needs `TEMP`, and its own `bin` folder in `PATH`. SCons needs `PROCESSOR_ARCHITECTURE`.
+
 ## What it writes into a repo
 
 | Files | May be changed there? |
@@ -125,10 +136,25 @@ pnpm run build
 
 The workflow "Publish" tests and publishes the version in `package.json`, when somebody starts it.
 
+### The packages with the tools
+
+`tools/<tool>.json` says where a tool comes from, with the SHA-256 of every file, what is left out, and what it has to do before it may be published.
+
+```sh
+pnpm run tools make gcc
+```
+
+This makes the packages in `out/gcc/packages`. Then it installs them as in an app, puts them together, compares every file, and runs the checks with nothing else within reach. The workflow "Tools" does the same, and publishes them if that was chosen when it was started. For a tool whose licence asks for it, it first offers the source, as a release of this repo. If publishing stops halfway, start it again.
+
+For a new version, change the addresses, the hashes and `version`. Check the signature of each file once before writing down its hash. MSYS2 moves files between its packages and removes old ones, so look at what each package depends on.
+
+A release with a source has to stay for as long as its packages can be downloaded.
+
 ## Not in it yet
 
 - The history of the app's files: keeping, sharing and going back to versions
 - Comparing the descriptions of stored events with those of the last version
-- The packages with the compiler and Python
+- The packages with the source of Godot and with Blender, which belong in the repos of their apps
+- Making all apps use the same version of the compiler
 - Tests that need a running manager and shards
 - Two versions of a large source side by side while one is upgraded

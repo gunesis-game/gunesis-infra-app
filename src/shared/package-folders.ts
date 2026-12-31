@@ -38,6 +38,7 @@ export class PackageFolders {
     const target = join(this.#folder, name), partial = `${target}.partial`, from = JSON.stringify(packages);
     const known = await this.#record.read();
     if (known[name] === from) return target;
+    this.#checkPieces(prefix, packages.map(([one]) => one));
     await this.#tree.empty(partial);
     for (const [one] of packages) await this.#tree.copy(join(this.find(one), 'src'), partial);
     await this.#joinParts(partial);
@@ -46,6 +47,15 @@ export class PackageFolders {
     await this.#tree.move(partial, target);
     await this.#record.write({ ...known, [name]: from });
     return target;
+  }
+
+  /** A tool without one of its pieces can fail in ways that nobody understands. */
+  #checkPieces(prefix: string, names: readonly string[]): void {
+    const manifests = names.map((name) => JSON.parse(readFileSync(join(this.find(name), 'package.json'), 'utf8')));
+    const pieces = manifests.find((manifest) => manifest.pieces !== undefined)?.pieces;
+    if (pieces === undefined) return;
+    if (pieces !== names.length) throw new Error(`${prefix} has ${pieces} packages, and ${names.length} are in the dependencies`);
+    if (new Set(manifests.map(({ version }) => version)).size > 1) throw new Error(`the packages of ${prefix} do not have the same version`);
   }
 
   /** A file that is too large by itself comes in parts, such as `big.lib.part1of3`. */

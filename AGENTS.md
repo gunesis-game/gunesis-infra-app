@@ -33,7 +33,7 @@ The apps find all of that in their folders. Small Python scripts that a build or
 
 Exceptions:
 
-- Entry points only create classes and connect them: `pnpmfile.ts` and `release.ts` in `gunesis-infra-app`, `ProjectRunner` in the shared code, and the class of an app that implements `ProjectApp`.
+- Entry points only create classes and connect them: `pnpmfile.ts`, `release.ts` and `tools.ts` in `gunesis-infra-app`, `ProjectRunner` in the shared code, and the class of an app that implements `ProjectApp`.
 - Callbacks are allowed in tests, and as small inline callbacks inside methods.
 
 ## In the repo of an app

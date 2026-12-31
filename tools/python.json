@@ -1,0 +1,58 @@
+{
+  "title": "Python 3.13.17 for Windows, with SCons and zstandard",
+  "version": "3.13.17-1",
+  "license": "PSF-2.0",
+  "homepage": "https://www.python.org",
+  "downloads": [
+    {
+      "url": "https://api.nuget.org/v3-flatcontainer/python/3.13.17/python.3.13.17.nupkg",
+      "sha256": "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5",
+      "take": "tools/",
+      "into": ""
+    },
+    {
+      "url": "https://files.pythonhosted.org/packages/8e/43/d6285848e893c19682c06e92679dc1a07d37ff7ea148747b1df681ec496c/scons-4.11.1-py3-none-any.whl",
+      "sha256": "454cef364348053422696e3d2ecb4fa593c96a624f955842eaaea64f95c8d11d",
+      "take": "",
+      "into": "Lib/site-packages/"
+    },
+    {
+      "url": "https://files.pythonhosted.org/packages/54/b8/28fe13779bc242a9b34a3014eb46c4d5ff475ca2c68dcf9e1959f4b60693/zstandard-0.26.0-cp313-cp313-win_amd64.whl",
+      "sha256": "48e60b83d172f2f47223d906937d8a82e59c03cee79edea749e2cd90cb679f9d",
+      "take": "",
+      "into": "Lib/site-packages/"
+    }
+  ],
+  "leaveOut": [
+    "^Lib/(?:ensurepip|idlelib|tkinter|turtledemo|venv|test)/",
+    "^Lib/site-packages/pip",
+    "^Lib/site-packages/[^/]+\\.data/",
+    "^Scripts/",
+    "\\.(?:pdb|pyc)$"
+  ],
+  "adds": {},
+  "paths": [],
+  "samples": {
+    "sample.py": "import ctypes, hashlib, SCons, sys, zstandard\nassert zstandard.decompress(zstandard.compress(b\"text\")) == b\"text\"\nassert ctypes.windll.kernel32.GetCurrentProcessId() > 0\nprint(sys.version.split()[0], \"SCons\", SCons.__version__)\n",
+    "SConstruct": "Command(\"copy.txt\", \"sample.py\", Copy(\"$TARGET\", \"$SOURCE\"))\n"
+  },
+  "checks": [
+    {
+      "program": "{tool}/python.exe",
+      "options": [
+        "-I",
+        "sample.py"
+      ],
+      "says": "3.13.17 SCons 4.11.1"
+    },
+    {
+      "program": "{tool}/python.exe",
+      "options": [
+        "-m",
+        "SCons"
+      ],
+      "says": "done building targets"
+    }
+  ],
+  "sources": []
+}

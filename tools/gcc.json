@@ -1,0 +1,251 @@
+{
+  "title": "GCC 16.2.0 for Windows, from MSYS2 (UCRT64)",
+  "version": "16.2.0-1",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://www.msys2.org",
+  "downloads": [
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-binutils-2.47-6-any.pkg.tar.zst",
+      "sha256": "56d60dbaafbc1c28cce79d5525c0b9a3c7bf4f2844f1b0ce4749391f1ceb1b2e",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-crt-14.0.0.r861.g1ab7bf398-1-any.pkg.tar.zst",
+      "sha256": "026474a40eeefa82fa05277bf737a476f4f1629260f8437974bedfb619b38008",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gcc-16.2.0-9-any.pkg.tar.zst",
+      "sha256": "6e76f9c6e221d5e00c3a61db8329ab8d12e0a1d2eb191f408815dc5b04f35be8",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gettext-runtime-1.0-2-any.pkg.tar.zst",
+      "sha256": "9d52ec4e0105073e8926d23a4343a049749c7a266981ca103194951d2c49040b",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-gmp-6.3.0-3-any.pkg.tar.zst",
+      "sha256": "c9b9a57e997e450ce420adc8878aac8a5625b918f40eba399a38b0d2cbc5aa91",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-headers-14.0.0.r861.g1ab7bf398-1-any.pkg.tar.zst",
+      "sha256": "aff54af5d1a3a82e3e66cdd088f6696e6d5fa024f3ec3cab208d14aa2325ecad",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-isl-0.28-2-any.pkg.tar.zst",
+      "sha256": "923e8628027f3f96152fc74f9da55f3eabed4417154324bdb4a302f6914eb0e4",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libgcc-16.2.0-9-any.pkg.tar.zst",
+      "sha256": "26166b44c58f27b1425f58ef7d774dde170716cf1b2e4efd37e827a96e6fe8c7",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst",
+      "sha256": "8a45dc317a285a036bddd79e01505d67b79e44ff49fc3f6e7177a5ea98d098cf",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libstdc%2B%2B-16.2.0-9-any.pkg.tar.zst",
+      "sha256": "a5f84e7ef4c3509d92ece3600c8bea4330a4d49ca85050391e51d24205c21005",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-libwinpthread-14.0.0.r861.g1ab7bf398-1-any.pkg.tar.zst",
+      "sha256": "4524960985a67245d4c7d2c6f4014e1bf329261edd8a254b7718360c5c779ded",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpc-1.4.1-1-any.pkg.tar.zst",
+      "sha256": "f06556e811c711ce91609484e31d358e4f495811ba29813bf2284a3b236d82ce",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-mpfr-4.2.2-5-any.pkg.tar.zst",
+      "sha256": "54a8730cade5b615ad4c8dd8eb7eb3e064d69ad830b047f6b31c5e8c7d7b30ff",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-windows-default-manifest-20260815-2-any.pkg.tar.zst",
+      "sha256": "89628e74280d03c8a49e6addebc1b7a9ead85629754f0fb7df36d66dcc035730",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-winpthreads-14.0.0.r861.g1ab7bf398-1-any.pkg.tar.zst",
+      "sha256": "4f4848b870a50bef0e27f1d9782784f4e4b1adf4ba64bbabf29fafc92c1f9ffc",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zlib-1.4-4-any.pkg.tar.zst",
+      "sha256": "4c26806eacae4ee27e93030f928bb941a98028a7d3c39d8cb7c898c654ddb4a5",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-zstd-1.6.0-1-any.pkg.tar.zst",
+      "sha256": "d3595d9ea9f2f8dc40c497c7386a4a666479833d9b46cc3a4ea8b70cf524e0e5",
+      "take": "ucrt64/",
+      "into": "ucrt64/"
+    }
+  ],
+  "leaveOut": [
+    "^ucrt64/share/(?:man|info|doc|locale|gettext|aclocal)/",
+    "(?:^|/)lto1\\.exe$",
+    "lto-dump",
+    "gfortran",
+    "f951",
+    "gnat",
+    "/ada",
+    "/fortran"
+  ],
+  "adds": {
+    "ucrt64/share/licenses/isl/LICENSE": "MIT License (MIT)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the \"Software\"), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies\nof the Software, and to permit persons to whom the Software is furnished to do\nso, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "ucrt64/share/licenses/gmp-mpfr-mpc/COPYING.LESSER": "\t\t   GNU LESSER GENERAL PUBLIC LICENSE\n                       Version 3, 29 June 2007\n\n Copyright (C) 2007 Free Software Foundation, Inc. <http://fsf.org/>\n Everyone is permitted to copy and distribute verbatim copies\n of this license document, but changing it is not allowed.\n\n\n  This version of the GNU Lesser General Public License incorporates\nthe terms and conditions of version 3 of the GNU General Public\nLicense, supplemented by the additional permissions listed below.\n\n  0. Additional Definitions. \n\n  As used herein, \"this License\" refers to version 3 of the GNU Lesser\nGeneral Public License, and the \"GNU GPL\" refers to version 3 of the GNU\nGeneral Public License.\n\n  \"The Library\" refers to a covered work governed by this License,\nother than an Application or a Combined Work as defined below.\n\n  An \"Application\" is any work that makes use of an interface provided\nby the Library, but which is not otherwise based on the Library.\nDefining a subclass of a class defined by the Library is deemed a mode\nof using an interface provided by the Library.\n\n  A \"Combined Work\" is a work produced by combining or linking an\nApplication with the Library.  The particular version of the Library\nwith which the Combined Work was made is also called the \"Linked\nVersion\".\n\n  The \"Minimal Corresponding Source\" for a Combined Work means the\nCorresponding Source for the Combined Work, excluding any source code\nfor portions of the Combined Work that, considered in isolation, are\nbased on the Application, and not on the Linked Version.\n\n  The \"Corresponding Application Code\" for a Combined Work means the\nobject code and/or source code for the Application, including any data\nand utility programs needed for reproducing the Combined Work from the\nApplication, but excluding the System Libraries of the Combined Work.\n\n  1. Exception to Section 3 of the GNU GPL.\n\n  You may convey a covered work under sections 3 and 4 of this License\nwithout being bound by section 3 of the GNU GPL.\n\n  2. Conveying Modified Versions.\n\n  If you modify a copy of the Library, and, in your modifications, a\nfacility refers to a function or data to be supplied by an Application\nthat uses the facility (other than as an argument passed when the\nfacility is invoked), then you may convey a copy of the modified\nversion:\n\n   a) under this License, provided that you make a good faith effort to\n   ensure that, in the event an Application does not supply the\n   function or data, the facility still operates, and performs\n   whatever part of its purpose remains meaningful, or\n\n   b) under the GNU GPL, with none of the additional permissions of\n   this License applicable to that copy.\n\n  3. Object Code Incorporating Material from Library Header Files.\n\n  The object code form of an Application may incorporate material from\na header file that is part of the Library.  You may convey such object\ncode under terms of your choice, provided that, if the incorporated\nmaterial is not limited to numerical parameters, data structure\nlayouts and accessors, or small macros, inline functions and templates\n(ten or fewer lines in length), you do both of the following:\n\n   a) Give prominent notice with each copy of the object code that the\n   Library is used in it and that the Library and its use are\n   covered by this License.\n\n   b) Accompany the object code with a copy of the GNU GPL and this license\n   document.\n\n  4. Combined Works.\n\n  You may convey a Combined Work under terms of your choice that,\ntaken together, effectively do not restrict modification of the\nportions of the Library contained in the Combined Work and reverse\nengineering for debugging such modifications, if you also do each of\nthe following:\n\n   a) Give prominent notice with each copy of the Combined Work that\n   the Library is used in it and that the Library and its use are\n   covered by this License.\n\n   b) Accompany the Combined Work with a copy of the GNU GPL and this license\n   document.\n\n   c) For a Combined Work that displays copyright notices during\n   execution, include the copyright notice for the Library among\n   these notices, as well as a reference directing the user to the\n   copies of the GNU GPL and this license document.\n\n   d) Do one of the following:\n\n       0) Convey the Minimal Corresponding Source under the terms of this\n       License, and the Corresponding Application Code in a form\n       suitable for, and under terms that permit, the user to\n       recombine or relink the Application with a modified version of\n       the Linked Version to produce a modified Combined Work, in the\n       manner specified by section 6 of the GNU GPL for conveying\n       Corresponding Source.\n\n       1) Use a suitable shared library mechanism for linking with the\n       Library.  A suitable mechanism is one that (a) uses at run time\n       a copy of the Library already present on the user's computer\n       system, and (b) will operate properly with a modified version\n       of the Library that is interface-compatible with the Linked\n       Version. \n\n   e) Provide Installation Information, but only if you would otherwise\n   be required to provide such information under section 6 of the\n   GNU GPL, and only to the extent that such information is\n   necessary to install and execute a modified version of the\n   Combined Work produced by recombining or relinking the\n   Application with a modified version of the Linked Version. (If\n   you use option 4d0, the Installation Information must accompany\n   the Minimal Corresponding Source and Corresponding Application\n   Code. If you use option 4d1, you must provide the Installation\n   Information in the manner specified by section 6 of the GNU GPL\n   for conveying Corresponding Source.)\n\n  5. Combined Libraries.\n\n  You may place library facilities that are a work based on the\nLibrary side by side in a single library together with other library\nfacilities that are not Applications and are not covered by this\nLicense, and convey such a combined library under terms of your\nchoice, if you do both of the following:\n\n   a) Accompany the combined library with a copy of the same work based\n   on the Library, uncombined with any other library facilities,\n   conveyed under the terms of this License.\n\n   b) Give prominent notice with the combined library that part of it\n   is a work based on the Library, and explaining where to find the\n   accompanying uncombined form of the same work.\n\n  6. Revised Versions of the GNU Lesser General Public License.\n\n  The Free Software Foundation may publish revised and/or new versions\nof the GNU Lesser General Public License from time to time. Such new\nversions will be similar in spirit to the present version, but may\ndiffer in detail to address new problems or concerns.\n\n  Each version is given a distinguishing version number. If the\nLibrary as you received it specifies that a certain numbered version\nof the GNU Lesser General Public License \"or any later version\"\napplies to it, you have the option of following the terms and\nconditions either of that published version or of any later version\npublished by the Free Software Foundation. If the Library as you\nreceived it does not specify a version number of the GNU Lesser\nGeneral Public License, you may choose any version of the GNU Lesser\nGeneral Public License ever published by the Free Software Foundation.\n\n  If the Library as you received it specifies that a proxy can decide\nwhether future versions of the GNU Lesser General Public License shall\napply, that proxy's public statement of acceptance of any version is\npermanent authorization for you to choose that version for the\nLibrary.\n",
+    "ucrt64/share/licenses/gmp-mpfr-mpc/README.txt": "GMP, MPFR and MPC are free software under the GNU Lesser General Public License, version 3 or later, in COPYING.LESSER.\nIt adds to the GNU General Public License in ../gcc/COPYING3. GMP can also be used under the GNU General Public License, version 2 or later.\n"
+  },
+  "paths": [
+    "ucrt64/bin"
+  ],
+  "samples": {
+    "sample.cpp": "#include <winsock2.h>\n#include <iostream>\n#include <thread>\n#include <vector>\nthread_local int mine = 0;\nint main() {\n  std::vector<std::thread> all; std::vector<int> got(8);\n  for (int one = 0; one < 8; one++) all.emplace_back([&got, one] { for (int step = 0; step < 1000; step++) mine++; got[one] = mine; });\n  int sum = 0; for (int one = 0; one < 8; one++) { all[one].join(); sum += got[one]; }\n  WSADATA data; std::cout << \"sum \" << sum << \", network \" << WSAStartup(MAKEWORD(2, 2), &data) << std::endl;\n}\n",
+    "sample.rc": "1 VERSIONINFO\nFILEVERSION 1,0,0,0\nBEGIN\nEND\n"
+  },
+  "checks": [
+    {
+      "program": "{tool}/ucrt64/bin/x86_64-w64-mingw32-g++.exe",
+      "options": [
+        "--version"
+      ],
+      "says": "16.2.0"
+    },
+    {
+      "program": "{tool}/ucrt64/bin/windres.exe",
+      "options": [
+        "--use-temp-file",
+        "sample.rc",
+        "resource.o"
+      ],
+      "says": ""
+    },
+    {
+      "program": "{tool}/ucrt64/bin/x86_64-w64-mingw32-g++.exe",
+      "options": [
+        "-std=c++20",
+        "-O2",
+        "-c",
+        "sample.cpp",
+        "-o",
+        "sample.o"
+      ],
+      "says": ""
+    },
+    {
+      "program": "{tool}/ucrt64/bin/x86_64-w64-mingw32-gcc-ar.exe",
+      "options": [
+        "rcs",
+        "libsample.a",
+        "sample.o"
+      ],
+      "says": ""
+    },
+    {
+      "program": "{tool}/ucrt64/bin/x86_64-w64-mingw32-g++.exe",
+      "options": [
+        "-static",
+        "resource.o",
+        "-Wl,--whole-archive",
+        "libsample.a",
+        "-Wl,--no-whole-archive",
+        "-lws2_32",
+        "-lsecur32",
+        "-lcrypt32",
+        "-lncrypt",
+        "-o",
+        "sample.exe"
+      ],
+      "says": ""
+    },
+    {
+      "program": "{scratch}/sample.exe",
+      "options": [],
+      "says": "sum 8000, network 0"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-binutils-2.47-6.src.tar.zst",
+      "sha256": "b9c9abdd28e784eccb4c22524b5a28a449b49848b039073339d9c0dca9a82a91"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-crt-14.0.0.r861.g1ab7bf398-1.src.tar.zst",
+      "sha256": "31833519336b3386885a938f38b0de238e6ba19a1fb4b3a5213f638568c41cea"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-gcc-16.2.0-9.src.tar.zst",
+      "sha256": "6792c1ac9ce1eced76344571f495713f02beb0df87a8eed50e779fdcfd4f211f"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-gettext-1.0-2.src.tar.zst",
+      "sha256": "e4a6f83ff683db86611d31aeca2f5299c2faf28ad2ca6ff35ceb6a3e8e2c5a67"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-gmp-6.3.0-3.src.tar.zst",
+      "sha256": "b6c3b65a1d7139fd143b1bc5dd210e59cf5ec8b846692a044732bddfcfe24770"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-headers-14.0.0.r861.g1ab7bf398-1.src.tar.zst",
+      "sha256": "4e3f2726fa328255f89d597befd66e7251ecd19ac8d975fae7695580ee744c08"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-isl-0.28-2.src.tar.zst",
+      "sha256": "cd0846025f4ac1527a5a8a0b1807b6720194ea3c60576d9c53a7284fcd7510d1"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-libiconv-1.19.1-1.src.tar.zst",
+      "sha256": "ed46bb1b524ad9bd9d843091bf7b18ab23e5cd21fef6de743c8c943bdc11dabe"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-mpc-1.4.1-1.src.tar.zst",
+      "sha256": "655ed4227108f08f129a0900850ab16330c2e2ad45105900d4327f036ace3a5f"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-mpfr-4.2.2-5.src.tar.zst",
+      "sha256": "29769a8d022bca1bf2a0b51b5d54c256f0178864cc7c44dc652dfd8c9e8e6df3"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-windows-default-manifest-20260815-2.src.tar.zst",
+      "sha256": "cac2c55ae86fc27e94e5dd5ce2ecdfb1db08210d8076520e17b813ca21db9105"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-winpthreads-14.0.0.r861.g1ab7bf398-1.src.tar.zst",
+      "sha256": "fc029c038b461bbe4d1e4a024ba448a47f01976ab64e116a2bd7da1cfa09f95c"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-zlib-1.4-4.src.tar.zst",
+      "sha256": "c5ea9715e45d442e15feed5b0f87af6436cc2927bb4037bdfb0b344f2470d3ed"
+    },
+    {
+      "url": "https://repo.msys2.org/mingw/sources/mingw-w64-zstd-1.6.0-1.src.tar.zst",
+      "sha256": "cbb7c46ed61864321b58e272f7330d8c9926d19697d79398d24c91c05e8d459d"
+    }
+  ]
+}

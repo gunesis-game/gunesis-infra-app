@@ -1,6 +1,6 @@
 {
   "name": "@gunesis-game/pnpm-plugin-gunesis-infra",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Configures the repository of a project app: contains cf-infra-app, and adds what the project's apps share",
   "license": "MIT",
@@ -16,6 +16,7 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "build": "node release.ts",
+    "tools": "node tools.ts",
     "release": "pnpm run test && pnpm run build && pnpm --dir dist publish"
   },
   "publishConfig": {
