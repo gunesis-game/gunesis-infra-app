@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { check, wiring } from '../pnpmfile.ts';
+import { Fixtures } from './fixtures.ts';
+
+test('an empty repo becomes a complete app in one step', async (t) => {
+  const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
+  assert.deepEqual(check(dir), []);
+  const { app, channel, folders, childProcesses } = wiring(dir);
+  assert.equal(app.file, 'src/gunesis/app.ts');
+  assert.deepEqual(channel, { kind: 'group', name: 'gunesis' });
+  assert.deepEqual(folders.map(({ name }: { name: string }) => name), ['Work']);
+  assert.equal(childProcesses.programs.length, 2);
+  const manifest = JSON.parse(fixtures.read(dir, 'package.json'));
+  assert.equal(manifest.cfInfra.pathUrl, 'https://app.invalid/');
+  assert.ok(manifest.scripts.test && manifest.scripts.try);
+  for (const name of ['AGENTS.md', '.gitignore', '.github/workflows/test.yml', 'test/app.test.ts']) assert.ok(existsSync(join(dir, name)), name);
+});
+
+test('doing it again changes nothing, and keeps what the author wrote', async (t) => {
+  const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
+  fixtures.write(dir, { 'src/own-app.ts': `import type { ProjectApp } from '../config/gunesis/project-app.ts';\n\nexport class Other implements ProjectApp {}\n` });
+  rmSync(join(dir, 'test'), { recursive: true });
+  await fixtures.configure(dir);
+  assert.match(fixtures.read(dir, 'src/own-app.ts'), /class Other/);
+  assert.match(fixtures.read(dir, 'src/gunesis/app.ts'), /new Other\(\)/);
+  assert.equal(existsSync(join(dir, 'test')), false);
+  const before = fixtures.read(dir, 'package.json') + fixtures.read(dir, 'config/gunesis.json');
+  await fixtures.configure(dir);
+  assert.equal(fixtures.read(dir, 'package.json') + fixtures.read(dir, 'config/gunesis.json'), before);
+});
+
+test('the class can have another name and place', async (t) => {
+  const fixtures = new Fixtures(t);
+  const dir = await fixtures.configure(fixtures.repo('sample', { 'src/deep/thing.ts': `import type { ProjectApp } from '../../config/gunesis/project-app.ts';\n/** export class Not implements ProjectApp {} */\nexport class Thing implements ProjectApp {}\n`, 'src/programs.ts': fixtures.read(fixtures.packageDir, 'template/start/src/programs.ts') }));
+  assert.deepEqual(check(dir), []);
+  assert.match(fixtures.read(dir, 'src/gunesis/app.ts'), /import \{ Thing \} from '\.\.\/deep\/thing\.ts'/);
+  assert.equal(existsSync(join(dir, 'src/own-app.ts')), false);
+});
+
+for (const [what, files, message] of [
+  ['a changed shared file', { 'config/gunesis/project-pipeline.ts': '// mine' }, /project-pipeline\.ts was changed/],
+  ['a changed workflow', { '.github/workflows/publish.yml': 'name: mine' }, /publish\.yml was changed/],
+  ['a changed contract of cf-infra-app', { 'config/bootstrap.ts': '// mine' }, /bootstrap\.ts was changed/],
+  ['a second class', { 'src/second.ts': 'export class Second implements ProjectApp {}' }, /only one class/],
+  ['no class', { 'src/own-app.ts': 'export class OwnApp {}' }, /no class in src/],
+  ['C++ code', { 'native/core.cpp': '' }, /core\.cpp is C\+\+ code/],
+  ['a Blender file', { 'level.blend': '' }, /level\.blend is a Blender file/],
+  ['a texture', { 'docs/wall.PNG': '' }, /wall\.PNG is a texture/],
+  ['a key', { 'content.key': '' }, /content\.key is a key/],
+  ['a loose dependency', { 'package.json': JSON.stringify({ name: 'sample', version: '0.0.1', dependencies: { a: '^1.0.0' } }) }, /"a" in dependencies must have a fixed version/],
+] as const) {
+  test(`refuses ${what}`, async (t) => {
+    const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
+    fixtures.write(dir, files);
+    await assert.rejects(fixtures.configure(dir), message);
+    for (const [name, text] of Object.entries(files)) assert.equal(fixtures.read(dir, name), text, 'nothing of the author is lost');
+  });
+}
+
+test('restores a shared file that was deleted', async (t) => {
+  const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
+  rmSync(join(dir, 'config/gunesis/project-app.ts'));
+  await fixtures.configure(dir);
+  assert.ok(existsSync(join(dir, 'config/gunesis/project-app.ts')));
+});
+
+test('a newer version cleans up after an older one', async (t) => {
+  const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
+  await fixtures.configure(dir, fixtures.nextVersion());
+  assert.equal(existsSync(join(dir, 'config/gunesis/page-button.ts')), false);
+  assert.ok(existsSync(join(dir, 'config/gunesis/page-link.ts')));
+  assert.deepEqual(check(dir), []);
+});

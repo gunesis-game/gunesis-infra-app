@@ -1,0 +1,8 @@
+import type { PageButton } from './page-button.ts';
+
+/** A part of the page. All of it is text: the shared code makes the page. */
+export interface PagePart {
+  readonly title: string;
+  readonly lines?: readonly string[];
+  readonly buttons?: readonly PageButton[];
+}

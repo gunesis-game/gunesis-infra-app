@@ -1,1 +1,124 @@
 # gunesis-infra-app
+
+A pnpm config package that sets up the repos of the project's apps. It contains [cf-infra-app](https://github.com/gunesis-game/cf-infra-app), so a repo installs only this one package.
+
+| Layer | Says | Who has the code for it |
+|---|---|---|
+| cf-infra-app | How an app runs under the launcher: pages, messages, folders, shared files, programs | The launcher |
+| gunesis-infra-app | How the project's apps work: notice a change, decide, build, test, release or refuse, tell the others | It brings the code along |
+| The app's repo | What is different about this app | The app |
+
+## Set up a repo
+
+Once per machine, tell pnpm where the packages are, and give it a GitHub token that can read packages, in your user configuration and never in a project:
+
+```sh
+pnpm config set --location=global "@gunesis-game:registry" https://npm.pkg.github.com/
+```
+
+Then, in an empty repo whose `package.json` has a name and a version:
+
+```sh
+pnpm add --config "@gunesis-game/pnpm-plugin-gunesis-infra"
+pnpm install
+```
+
+Now it is a complete app that runs and builds nothing. Commit everything. To try it, without the launcher:
+
+```sh
+pnpm run try
+```
+
+## Make it do something
+
+1. **The class that implements `ProjectApp`**, at first `src/own-app.ts`, says what is different about the app. It can have any name and place in `src/`, but there is exactly one. Every member is optional. They are described in `config/gunesis/project-app.ts`.
+2. **`src/programs.ts`** names every program that may run because of the app.
+
+```ts
+import { join } from 'node:path';
+import type { BuildPlace } from '../config/gunesis/build-place.ts';
+import type { ProjectApp } from '../config/gunesis/project-app.ts';
+import type { ProjectTest } from '../config/gunesis/project-test.ts';
+
+export class Checker implements ProjectApp {
+  readonly uses = ['sample-core'];
+  readonly gives = ['checker.exe'];
+
+  async build(place: BuildPlace): Promise<void> {
+    const compiler = join(place.package('@example/compiler'), 'bin/compiler.exe');
+    await place.run(compiler, [join(place.files, 'main.txt'), place.release('sample-core'), '-o', join(place.candidate, 'checker.exe')]);
+  }
+
+  tests(): readonly ProjectTest[] {
+    return [{ name: 'it starts', program: 'checker.exe', says: ['ready'], seconds: 5 }];
+  }
+}
+```
+
+People work in the folder `files` of the app. Its page shows where that is.
+
+### What happens after a change
+
+1. When nothing has changed for a second, the app copies what changed, and calculates a number from its files, its version, its packages and the releases that it uses. The same files give the same number on every PC.
+2. If there is a release with this number, it is used. If this number was refused before, it stays refused.
+3. Otherwise `build` makes a candidate, and the tests run. The first failure ends the list.
+4. If all passed, the candidate is the new release. Otherwise it is thrown away, the last release stays in use, and the page says why.
+5. The other apps are told, and those that have it in `uses` fetch what is in `gives`. An app waits until all releases that it uses were made from the same ones.
+
+After ten minutes without a change, the tests with `long` run. If one fails, the release stays in use, but is marked.
+
+### Tests
+
+A test is a program that is started, ends by itself with 0, in time, and has written certain words. The app lists them in `tests`. A module can bring its own, in a file `tests.json` beside its code, with the same fields:
+
+```json
+[{ "name": "adding", "program": "tests.exe", "options": ["{here}/numbers.txt"], "says": ["all right"], "seconds": 5 }]
+```
+
+### Programs
+
+Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own.
+
+## What it writes into a repo
+
+| Files | May be changed there? |
+|---|---|
+| `config/*.ts` | No. They are the contract of cf-infra-app. |
+| `config/gunesis/` | No. The contract of the project's apps, and the shared code. |
+| `src/gunesis/` | No. The class that the launcher creates, and what it asks the launcher for. |
+| `.github/workflows/test.yml` and `publish.yml` | No |
+| `AGENTS.md` and `CLAUDE.md` | No |
+| `config/gunesis.json` | No. It remembers what was written, so that a newer version can clean up. |
+| `package.json`, `.npmrc`, `pnpm-workspace.yaml` | What cf-infra-app does not manage, and the scripts |
+| `src/own-app.ts`, `src/programs.ts`, `test/app.test.ts`, `.gitignore` | Yes. They are written once, when the repo is new. |
+
+Every pnpm command checks it again, and fails with an explanation if the repo:
+
+- has no class that implements `ProjectApp`, or more than one
+- has a changed file that belongs to this package. Delete it and install again to restore it.
+- has C++ code, Blender or Godot files, textures, models, sounds, programs or keys anywhere, because it is public
+- has a dependency without a fixed version
+- breaks a rule of cf-infra-app
+
+## Work on this package
+
+```sh
+pnpm install
+pnpm run test
+pnpm run build
+```
+
+- `src/configure/` runs in pnpm, and sets up a repo.
+- `src/contract/` and `src/shared/` are written to `config/gunesis/` in the repos. They import cf-infra-app's contract from `../`, where it is in a repo.
+- `template/` has the rest that is written into a repo.
+- The version of cf-infra-app inside is the one in `devDependencies`. It must not be newer than the one of the launcher, which would refuse the apps.
+
+The workflow "Publish" tests and publishes the version in `package.json`, when somebody starts it.
+
+## Not in it yet
+
+- The history of the app's files: keeping, sharing and going back to versions
+- Comparing the descriptions of stored events with those of the last version
+- The packages with the compiler and Python
+- Tests that need a running manager and shards
+- Two versions of a large source side by side while one is upgraded

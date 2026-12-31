@@ -1,0 +1,28 @@
+import type { Context } from '../../config/context.ts';
+import type { GroupChannel } from '../../config/group-channel.ts';
+import { ProjectRunner } from '../../config/gunesis/project-runner.ts';
+import type { Mount } from '../../config/mount.ts';
+import type { StopContext } from '../../config/stop-context.ts';
+import { OwnApp } from '../own-app.ts';
+import type { Programs } from '../programs.ts';
+import type { Incoming } from './incoming.ts';
+import type { Messages } from './messages.ts';
+import type { Releases } from './releases.ts';
+import type { Work } from './work.ts';
+
+/** What the launcher creates. The shared code does the work, and the app's own class says what is different. */
+export class App implements GroupChannel<'gunesis'> {
+  readonly #runner: ProjectRunner;
+
+  constructor(mount: Mount, incoming: Incoming, messages: Messages, work: Work, releases: Releases, _programs: Programs) {
+    this.#runner = new ProjectRunner(new OwnApp(), mount, incoming, messages, work, releases);
+  }
+
+  handle(context: Context): Promise<Response> {
+    return this.#runner.handle(context);
+  }
+
+  beforeStop(context: StopContext): Promise<void> {
+    return this.#runner.stop(context);
+  }
+}

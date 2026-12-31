@@ -1,0 +1,6 @@
+/** What the app is doing, or why it is not doing anything. */
+export interface PipelineStatus {
+  readonly kind: 'looking' | 'ready' | 'building' | 'testing' | 'waiting' | 'refused' | 'problem' | 'closed';
+  /** One line for people. */
+  readonly line: string;
+}

@@ -1,0 +1,25 @@
+import type { AppNews } from './app-news.ts';
+import type { PagePart } from './page-part.ts';
+import type { PipelineState } from './pipeline-state.ts';
+import type { PipelineStatus } from './pipeline-status.ts';
+import type { ReleaseRecord } from './release-record.ts';
+import type { StartedProgram } from './started-program.ts';
+
+/** Everything that the page shows. */
+export interface PageContent {
+  readonly app: string;
+  readonly status: PipelineStatus;
+  readonly state: PipelineState;
+  /** Whether a change waits until the pause is over. */
+  readonly held: boolean;
+  /** Whether the app makes releases. */
+  readonly builds: boolean;
+  readonly release: ReleaseRecord | undefined;
+  readonly chain: readonly { readonly app: string; readonly news: AppNews | undefined }[];
+  readonly programs: readonly StartedProgram[];
+  readonly warnings: readonly string[];
+  /** The folder in which people work. */
+  readonly files: string;
+  readonly parts: readonly PagePart[];
+  readonly log: readonly string[];
+}

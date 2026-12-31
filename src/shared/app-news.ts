@@ -1,0 +1,12 @@
+import type { PipelineStatus } from './pipeline-status.ts';
+
+/** What an app tells the others when its state has changed. */
+export interface AppNews {
+  readonly status: PipelineStatus;
+  /** The number of the release in use. */
+  readonly release: string | undefined;
+  /** Where its page is. */
+  readonly address: string;
+  /** Whether the others should tell their state too, because this app has just started. */
+  readonly asks: boolean;
+}

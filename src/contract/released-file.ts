@@ -1,0 +1,7 @@
+export interface ReleasedFile {
+  /** Below the folder of the release, with forward slashes. */
+  readonly path: string;
+  readonly size: number;
+  /** SHA-256 of its contents. */
+  readonly hash: string;
+}

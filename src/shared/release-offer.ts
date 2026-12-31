@@ -1,0 +1,9 @@
+import type { ReleaseRecord } from './release-record.ts';
+
+/** The answer to an app that asks for the release in use. */
+export interface ReleaseOffer {
+  /** With only the files that others get, or null if there is no release yet. */
+  readonly release: ReleaseRecord | null;
+  /** The files are still being shared. A message follows when that is done. */
+  readonly preparing?: boolean;
+}
