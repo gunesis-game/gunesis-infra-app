@@ -21,6 +21,16 @@ Then, in an empty repo whose `package.json` has a name and a version:
 ```sh
 pnpm add --config "@gunesis-game/pnpm-plugin-gunesis-infra"
 pnpm install
+pnpm install
+```
+
+The second `pnpm install` is needed: the first one sets which version of pnpm the repo uses, and only the next one writes that into the lockfile. Without it, the workflows refuse the repo.
+
+pnpm refuses packages that are less than a day old. A configured repo makes an exception for `@gunesis-game`, but a new one does not have that yet. To use a version from today, first write this to `pnpm-workspace.yaml`:
+
+```yaml
+minimumReleaseAgeExclude:
+  - '@gunesis-game/*'
 ```
 
 Now it is a complete app that runs and builds nothing. Commit everything. To try it, without the launcher:
