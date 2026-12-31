@@ -49,6 +49,8 @@ export class VersionKeeper {
   #changedAt = Date.now();
   /** The person does not want to wait for the quiet time. */
   #now = false;
+  /** This app never had files here, and gets those that the team shares. */
+  #fresh = false;
   #timer: NodeJS.Timeout | undefined;
   #entries: readonly VersionEntry[] = [];
   #newer: VersionOverview['newer'];
@@ -95,13 +97,11 @@ export class VersionKeeper {
     if (this.#state.place === '') await this.#remember({ place: crypto.randomUUID() });
     await this.#history.load();
     if (await this.#placer.finish()) this.#log.line('Finished changing the files, which was interrupted');
-    const isNew = this.#history.newest === undefined;
+    this.#fresh = this.#history.newest === undefined;
     await this.#history.keep();
     void this.#do(async (context) => {
       await this.#look(context);
-      const entry = this.#entries.at(-1);
-      // There is nothing that could be overwritten.
-      if (isNew && this.#history.newest === undefined && entry !== undefined) await this.#takeOver(context, entry.number);
+      await this.#fill(context);
     });
     this.#wait(this.#quiet);
   }
@@ -221,7 +221,19 @@ export class VersionKeeper {
     this.#say();
   }
 
+  /** Tried again by `#settle` if it was interrupted. */
+  async #fill(context: Context): Promise<void> {
+    const entry = this.#entries.at(-1);
+    // Otherwise there is something that could be overwritten.
+    if (this.#fresh && this.#history.newest === undefined && entry !== undefined) await this.#takeOver(context, entry.number);
+    this.#fresh = false;
+  }
+
   async #settle(context: Context): Promise<void> {
+    if (this.#fresh) {
+      await this.#look(context);
+      await this.#fill(context);
+    }
     const { newest } = this.#history;
     // The person can have pressed the button while something was built.
     if (this.#now) this.#pipeline.hurry();

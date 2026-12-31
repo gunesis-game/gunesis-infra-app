@@ -8,6 +8,8 @@ import { FilePlacer } from '../src/shared/file-placer.ts';
 import { FileTree } from '../src/shared/file-tree.ts';
 import { JsonFile } from '../src/shared/json-file.ts';
 import { KeptFiles } from '../src/shared/kept-files.ts';
+import { Patience } from '../src/shared/patience.ts';
+import { PrivateBackup } from '../src/shared/private-backup.ts';
 import { VersionAges } from '../src/shared/version-ages.ts';
 import { VersionStore } from '../src/shared/version-store.ts';
 import { Fixtures } from './fixtures.ts';
@@ -21,7 +23,7 @@ async function place(fixtures: Fixtures, shared = new SharedFiles(), days = 7, b
   const history = new FileHistory(files, ['.cache'], join(dir, 'states'), tree, kept, days, bytes);
   await history.load();
   const plan = new JsonFile<{ files?: any }>(join(dir, 'plan.json'), {});
-  const store = new VersionStore('app', shared as any, kept, checker, new VersionAges(7, 30, 183), new JsonFile(join(dir, 'unused.json'), { since: {} }), 2 * day);
+  const store = new VersionStore('app', shared as any, kept, checker, new VersionAges(7, 30, 183), new Patience(3, 1), new JsonFile(join(dir, 'unused.json'), { since: {} }), 2 * day);
   const share = async (number: number, user = 'ann') => {
     await history.keep();
     return store.share(shared.context(user), { app: 'app', number, at: '', base: number - 1, from: {}, files: history.newest!.files });
@@ -130,6 +132,39 @@ test('a version is complete or not there, and only one person gets a number', as
   assert.deepEqual(await ben.store.fetch(shared.context('ben'), files), []);
   await ben.placer.place(files);
   assert.equal(readFileSync(join(ben.files, 'a_b.TXT'), 'utf8'), 'one');
+});
+
+test('one slow answer does not stop sharing, fetching or the backup', async (t) => {
+  const fixtures = new Fixtures(t), shared = new SharedFiles(), ann = await place(fixtures, shared), ben = await place(fixtures, shared), context = shared.context('ben');
+  const slow = () => Object.assign(new Error('too slow'), { reason: 'unavailable' });
+  fixtures.write(ann.files, { 'a.txt': 'one', 'b.txt': 'two' });
+  // Every second save fails, and the answer about the list is lost although it was saved.
+  let count = 0;
+  shared.before = (path) => { if (path.includes('/files/') && count++ % 2 === 0) throw slow(); };
+  const write = shared.write.bind(shared);
+  shared.write = async (...values) => { await write(...values); shared.write = write; throw slow(); };
+  assert.equal(await ann.share(1), true);
+  assert.equal(count, 4);
+  const [entry] = await ben.store.list(context), { files } = (await ben.store.read(context, entry!))!, fetch = shared.fetch.bind(shared);
+  shared.fetch = async (...values) => { if (count++ % 2 === 0) throw slow(); return fetch(...values); };
+  assert.deepEqual(await ben.store.fetch(context, files), []);
+  // What stays away is tried three times.
+  let tries = 0;
+  shared.before = (path) => { if (path.includes('/files/')) { tries++; throw slow(); } };
+  fixtures.write(ann.files, { 'a.txt': 'three' });
+  await assert.rejects(ann.share(2), /too slow/);
+  assert.equal(tries, 3);
+  // Another reason is not tried again.
+  shared.before = () => { tries++; throw Object.assign(new Error('no space'), { reason: 'full' }); };
+  await assert.rejects(ann.share(2), /no space/);
+  assert.equal(tries, 4);
+
+  // Private files have no revision, so what is read is only the text.
+  const own = new SharedFiles(), plain = { read: async (...values: [unknown, string]) => (await own.read(...values))?.text, write: own.write.bind(own), save: own.save.bind(own), list: own.list.bind(own) };
+  const backup = new PrivateBackup(plain as any, ann.kept, new FileListChecker(), new Patience(3, 1)), state = { at: 'now', place: 'here', files: ann.history.newest!.files };
+  own.before = () => { if (count++ % 2 === 0) throw slow(); };
+  await backup.save(context, state);
+  assert.deepEqual(await backup.read(context), state);
 });
 
 test('a damaged file and a dangerous list are not used', async (t) => {

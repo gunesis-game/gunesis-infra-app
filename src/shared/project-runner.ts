@@ -22,6 +22,7 @@ import { PackageFolders } from './package-folders.ts';
 import type { PageContent } from './page-content.ts';
 import { PageWriter } from './page-writer.ts';
 import type { PipelineState } from './pipeline-state.ts';
+import { Patience } from './patience.ts';
 import { PrivateBackup } from './private-backup.ts';
 import { ProgramStarter } from './program-starter.ts';
 import type { ProjectApp } from './project-app.ts';
@@ -89,13 +90,13 @@ export class ProjectRunner {
       this.#contexts, new JsonFile<PipelineState>(inside('state.json'), { paused: false, long: {} }), this.#log,
       () => void this.#tell(false), () => this.#versions.settle(),
     );
-    const kept = new KeptFiles(inside('history/files'), tree), checker = new FileListChecker(), ignored = app.ignores ?? [];
+    const kept = new KeptFiles(inside('history/files'), tree), checker = new FileListChecker(), patience = new Patience(3, 2000), ignored = app.ignores ?? [];
     this.#versions = new VersionKeeper(
       this.#name, (app.quietMinutes ?? 10) * 60_000,
       new FileHistory(this.#files, ignored, inside('history/states'), tree, kept, 7, 5 * 1024 ** 3),
       new FilePlacer(this.#files, ignored, tree, kept, new JsonFile(inside('history/plan.json'), {})),
-      new VersionStore(this.#name, versions, kept, checker, new VersionAges(7, 30, 183), new JsonFile(inside('history/unused.json'), { since: {} }), 2 * 86_400_000),
-      new PrivateBackup(backup, kept, checker),
+      new VersionStore(this.#name, versions, kept, checker, new VersionAges(7, 30, 183), patience, new JsonFile(inside('history/unused.json'), { since: {} }), 2 * 86_400_000),
+      new PrivateBackup(backup, kept, checker, patience),
       this.#pipeline, this.#contexts, tree, kept, new JsonFile(inside('history/versions.json'), { place: '', held: false, conflicts: [] }), inside('theirs'), this.#log,
       () => void this.#tellVersion(),
     );
@@ -165,6 +166,8 @@ export class ProjectRunner {
           this.#versions.look();
           return this.#messages.answer(null);
         case 'state': {
+          // The app hears itself too.
+          if (message.from === this.#name) return this.#messages.answer(null);
           const news = this.#chain.hear(message.from, message.data);
           if (news?.asks) void this.#tell(false);
           if (news?.release !== undefined && this.#used.uses(message.from) && this.#used.number(message.from) !== news.release) this.#pipeline.look(message.from);

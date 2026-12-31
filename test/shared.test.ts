@@ -31,6 +31,11 @@ test('messages of others, and with another form, are not acted on', async (t) =>
   assert.equal(await messages.receive(from('ann')), undefined);
   state = { form: 1, from: 'two', to: 'three', kind: 'release' };
   await assert.rejects(messages.receive(from('ann')), /not for this app/);
+  // What the app says to all, it hears too. That is no error, also not from the same app of somebody else.
+  state = { form: 1, from: 'one', kind: 'state' };
+  assert.equal((await messages.receive(from('ben')))?.from, 'one');
+  state = { form: 1, from: 'one', kind: 'command' };
+  await assert.rejects(messages.receive(from('ben')), /not for this app/);
   state = { form: 1, from: 'two', kind: 'state' };
   await assert.rejects(messages.receive(from('ben')), /not from the user/);
   assert.equal(messages.understands((await messages.receive(from('ann')))!), true);

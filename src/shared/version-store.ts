@@ -6,6 +6,7 @@ import type { FileListChecker } from './file-list-checker.ts';
 import type { FileVersion } from './file-version.ts';
 import type { JsonFile } from './json-file.ts';
 import type { KeptFiles } from './kept-files.ts';
+import type { Patience } from './patience.ts';
 import type { ReleasedFile } from './released-file.ts';
 import type { VersionAges } from './version-ages.ts';
 import type { VersionEntry } from './version-entry.ts';
@@ -20,6 +21,7 @@ export class VersionStore {
   readonly #kept: KeptFiles;
   readonly #checker: FileListChecker;
   readonly #ages: VersionAges;
+  readonly #patience: Patience;
   /** Since when a shared file is in no list any more. */
   readonly #unused: JsonFile<{ since: Record<string, number> }>;
   /** How long a file stays then, because somebody may just be using it again. */
@@ -28,12 +30,13 @@ export class VersionStore {
   readonly #lists = new Map<string, FileVersion>();
   readonly #names = new Map<string, string>();
 
-  constructor(app: string, shared: SharedUserFiles, kept: KeptFiles, checker: FileListChecker, ages: VersionAges, unused: JsonFile<{ since: Record<string, number> }>, wait: number) {
+  constructor(app: string, shared: SharedUserFiles, kept: KeptFiles, checker: FileListChecker, ages: VersionAges, patience: Patience, unused: JsonFile<{ since: Record<string, number> }>, wait: number) {
     this.#app = app;
     this.#shared = shared;
     this.#kept = kept;
     this.#checker = checker;
     this.#ages = ages;
+    this.#patience = patience;
     this.#unused = unused;
     this.#wait = wait;
   }
@@ -71,11 +74,13 @@ export class VersionStore {
   /** Returns false if somebody else has shared a version with this number meanwhile. */
   async share(context: Context, version: FileVersion): Promise<boolean> {
     await this.#saveMissing(context, version.files);
+    const path = `${this.#app}/versions/${version.number}.json`, text = JSON.stringify(version);
     try {
-      await this.#shared.write(context, `${this.#app}/versions/${version.number}.json`, JSON.stringify(version));
+      await this.#patience.run(() => this.#shared.write(context, path, text));
     } catch (error) {
-      if ((error as UserFilesError).reason === 'changed') return false;
-      throw error;
+      if ((error as UserFilesError).reason !== 'changed') throw error;
+      // It can be this one, if the answer to an earlier try was lost.
+      if ((await this.#patience.run(() => this.#shared.read(context, path)))?.text !== text) return false;
     }
     // Somebody can have cleaned up just before the list was there.
     await this.#saveMissing(context, version.files);
@@ -89,7 +94,7 @@ export class VersionStore {
       if (await this.#kept.has(hash)) continue;
       const partial = await this.#kept.partial();
       try {
-        if (await this.#shared.fetch(context, this.#path(hash), partial, size) === undefined) missing.push(path);
+        if (await this.#patience.run(() => this.#shared.fetch(context, this.#path(hash), partial, size)) === undefined) missing.push(path);
         else await this.#kept.take(partial, hash);
       } catch (error) {
         const { reason } = error as UserFilesError;
@@ -153,7 +158,7 @@ export class VersionStore {
     const present = new Set((await this.#shared.list(context)).map(({ path }) => path));
     for (const hash of new Set(files.map((file) => file.hash))) {
       if (present.has(this.#path(hash))) continue;
-      await this.#shared.save(context, this.#path(hash), this.#kept.path(hash)).catch((error: UserFilesError) => {
+      await this.#patience.run(() => this.#shared.save(context, this.#path(hash), this.#kept.path(hash))).catch((error: UserFilesError) => {
         // Somebody else has saved the same one.
         if (error.reason !== 'changed') throw error;
       });

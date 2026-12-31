@@ -37,8 +37,9 @@ export class ProjectMessages {
     if (state === undefined) return undefined;
     const message: ProjectMessage | null = JSON.parse(typeof state === 'string' ? state : new TextDecoder().decode(state));
     if (typeof message?.from !== 'string' || typeof message.form !== 'number') throw new Error('not a message of the project');
-    // It only makes the app look at what is shared, so it does not matter who sent it.
-    if (message.kind === 'version' && message.from === this.#name) return message;
+    // `version` only makes the app look at what is shared, so it does not matter who sent it. Its own `state` is heard
+    // and not used. An error would be in the log each time.
+    if (message.from === this.#name && (message.kind === 'version' || message.kind === 'state')) return message;
     if (message.from === this.#name || (message.to !== undefined && message.to !== this.#name)) throw this.#nothing('not for this app');
     if (!await this.#contexts.accepts(context)) throw this.#nothing('not from the user at this PC');
     this.#compare(message.from, message.form);

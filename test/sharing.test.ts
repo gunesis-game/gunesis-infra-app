@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { Fixtures } from './fixtures.ts';
@@ -105,6 +105,25 @@ test('a new PC gets everything, and a colleague takes over what others changed',
   await fixtures.until(() => anns.text(), (text) => text.includes('Version 3, shared') && text.includes('Everything is shared'));
   assert.equal(file(ann, 'b.md'), 'both');
   assert.equal(existsSync(join(ann, 'theirs/b.md')), false);
+});
+
+test('a new PC that could not get a file goes on later', async (t) => {
+  const fixtures = new Fixtures(t), here = fixtures.temporaryDir(), dir = await new Samples(fixtures).core(quiet), ann = fixtures.work(here, 'sample-core');
+  fixtures.write(ann, { 'files/core.txt': 'one', 'files/a.md': 'a' });
+  const first = await fixtures.run([dir], here);
+  await fixtures.until(() => new Page(first.origin, 'sample-core').text(), (text) => text.includes('Version 1, shared'));
+  await first.close();
+  const there = fixtures.otherPc(here), work = fixtures.work(there, 'sample-core');
+  const lost = readdirSync(join(there, '.shared-files'), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name)).filter((path) => readFileSync(path, 'utf8') === 'a');
+  assert.equal(lost.length, 1);
+  for (const path of lost) renameSync(path, `${path}.away`);
+  const second = await fixtures.run([dir], there), page = new Page(second.origin, 'sample-core');
+  await fixtures.until(() => page.text(), (text) => text.includes('class="bad"') && text.includes('Nothing is shared with the team yet') === false, 20);
+  assert.equal(file(work, 'core.txt'), undefined, 'half a version is not put in place');
+  for (const path of lost) renameSync(`${path}.away`, path);
+  await page.press('share');
+  await fixtures.until(() => page.text(), (text) => text.includes('Everything is shared'), 20);
+  assert.deepEqual([file(work, 'core.txt'), file(work, 'a.md')], ['one', 'a']);
 });
 
 test('after a PC broke, the private backup is offered on another one', async (t) => {
