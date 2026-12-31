@@ -10,6 +10,7 @@ import { JsonFile } from '../src/shared/json-file.ts';
 import { KeptFiles } from '../src/shared/kept-files.ts';
 import { Patience } from '../src/shared/patience.ts';
 import { PrivateBackup } from '../src/shared/private-backup.ts';
+import { Several } from '../src/shared/several.ts';
 import { VersionAges } from '../src/shared/version-ages.ts';
 import { VersionStore } from '../src/shared/version-store.ts';
 import { Fixtures } from './fixtures.ts';
@@ -23,7 +24,7 @@ async function place(fixtures: Fixtures, shared = new SharedFiles(), days = 7, b
   const history = new FileHistory(files, ['.cache'], join(dir, 'states'), tree, kept, days, bytes);
   await history.load();
   const plan = new JsonFile<{ files?: any }>(join(dir, 'plan.json'), {});
-  const store = new VersionStore('app', shared as any, kept, checker, new VersionAges(7, 30, 183), new Patience(3, 1), new JsonFile(join(dir, 'unused.json'), { since: {} }), 2 * day);
+  const store = new VersionStore('app', shared as any, kept, checker, new VersionAges(7, 30, 183), new Patience(3, 1), new Several(4), new JsonFile(join(dir, 'unused.json'), { since: {} }), 2 * day);
   const share = async (number: number, user = 'ann') => {
     await history.keep();
     return store.share(shared.context(user), { app: 'app', number, at: '', base: number - 1, from: {}, files: history.newest!.files });
@@ -161,10 +162,42 @@ test('one slow answer does not stop sharing, fetching or the backup', async (t) 
 
   // Private files have no revision, so what is read is only the text.
   const own = new SharedFiles(), plain = { read: async (...values: [unknown, string]) => (await own.read(...values))?.text, write: own.write.bind(own), save: own.save.bind(own), list: own.list.bind(own) };
-  const backup = new PrivateBackup(plain as any, ann.kept, new FileListChecker(), new Patience(3, 1)), state = { at: 'now', place: 'here', files: ann.history.newest!.files };
+  const backup = new PrivateBackup(plain as any, ann.kept, new FileListChecker(), new Patience(3, 1), new Several(4)), state = { at: 'now', place: 'here', files: ann.history.newest!.files };
   own.before = () => { if (count++ % 2 === 0) throw slow(); };
   await backup.save(context, state);
   assert.deepEqual(await backup.read(context), state);
+});
+
+test('files travel four at a time, equal ones once, and nothing new is begun after an error', async (t) => {
+  const fixtures = new Fixtures(t), shared = new SharedFiles(), ann = await place(fixtures, shared), ben = await place(fixtures, shared), context = shared.context('ben');
+  let now = 0, most = 0, all = 0;
+  const count = <T extends (...values: any[]) => Promise<any>>(work: T) => async (...values: Parameters<T>) => {
+    all++;
+    most = Math.max(most, ++now);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return work(...values).finally(() => now--);
+  };
+  const save = shared.save.bind(shared);
+  shared.save = count(save) as any;
+  shared.fetch = count(shared.fetch.bind(shared)) as any;
+  fixtures.write(ann.files, { ...Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`${index}.txt`, `text ${index}`])), 'same.txt': 'text 1' });
+  assert.equal(await ann.share(1), true);
+  assert.deepEqual([most, all], [4, 10]);
+  const [entry] = await ben.store.list(context), { files } = (await ben.store.read(context, entry!))!;
+  [most, all] = [0, 0];
+  const lost = [...shared.files.keys()].find((path) => path.includes('/files/') && files.some(({ path: name, hash }) => name === 'same.txt' && path.endsWith(hash.slice(32))))!, contents = shared.files.get(lost)!;
+  shared.files.delete(lost);
+  assert.deepEqual((await ben.store.fetch(context, files)).sort(), ['1.txt', 'same.txt']);
+  assert.deepEqual([most, all], [4, 10]);
+  shared.files.set(lost, contents);
+  assert.deepEqual(await ben.store.fetch(context, files), []);
+  assert.equal(all, 11);
+
+  all = 0;
+  shared.save = count(async () => { throw Object.assign(new Error('no space'), { reason: 'full' }); }) as any;
+  fixtures.write(ann.files, Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`${index}.txt`, `new ${index}`])));
+  await assert.rejects(ann.share(2), /no space/);
+  assert.deepEqual([now, all], [0, 4]);
 });
 
 test('a damaged file and a dangerous list are not used', async (t) => {

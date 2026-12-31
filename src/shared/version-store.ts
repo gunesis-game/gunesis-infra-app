@@ -8,6 +8,7 @@ import type { JsonFile } from './json-file.ts';
 import type { KeptFiles } from './kept-files.ts';
 import type { Patience } from './patience.ts';
 import type { ReleasedFile } from './released-file.ts';
+import type { Several } from './several.ts';
 import type { VersionAges } from './version-ages.ts';
 import type { VersionEntry } from './version-entry.ts';
 
@@ -22,6 +23,7 @@ export class VersionStore {
   readonly #checker: FileListChecker;
   readonly #ages: VersionAges;
   readonly #patience: Patience;
+  readonly #several: Several;
   /** Since when a shared file is in no list any more. */
   readonly #unused: JsonFile<{ since: Record<string, number> }>;
   /** How long a file stays then, because somebody may just be using it again. */
@@ -30,13 +32,14 @@ export class VersionStore {
   readonly #lists = new Map<string, FileVersion>();
   readonly #names = new Map<string, string>();
 
-  constructor(app: string, shared: SharedUserFiles, kept: KeptFiles, checker: FileListChecker, ages: VersionAges, patience: Patience, unused: JsonFile<{ since: Record<string, number> }>, wait: number) {
+  constructor(app: string, shared: SharedUserFiles, kept: KeptFiles, checker: FileListChecker, ages: VersionAges, patience: Patience, several: Several, unused: JsonFile<{ since: Record<string, number> }>, wait: number) {
     this.#app = app;
     this.#shared = shared;
     this.#kept = kept;
     this.#checker = checker;
     this.#ages = ages;
     this.#patience = patience;
+    this.#several = several;
     this.#unused = unused;
     this.#wait = wait;
   }
@@ -89,20 +92,21 @@ export class VersionStore {
 
   /** Gets the files that are not on this PC. Returns the paths of those that cannot be reached now. */
   async fetch(context: Context, files: readonly ReleasedFile[]): Promise<string[]> {
-    const missing: string[] = [];
-    for (const { path, size, hash } of files) {
-      if (await this.#kept.has(hash)) continue;
+    const missing = new Set<string>();
+    // The same contents can be in several files, and are fetched once.
+    await this.#several.run(new Map(files.map((file) => [file.hash, file])).values(), async ({ size, hash }) => {
+      if (await this.#kept.has(hash)) return;
       const partial = await this.#kept.partial();
       try {
-        if (await this.#patience.run(() => this.#shared.fetch(context, this.#path(hash), partial, size)) === undefined) missing.push(path);
+        if (await this.#patience.run(() => this.#shared.fetch(context, this.#path(hash), partial, size)) === undefined) missing.add(hash);
         else await this.#kept.take(partial, hash);
       } catch (error) {
         const { reason } = error as UserFilesError;
         if (reason !== undefined && reason !== 'unavailable') throw error;
-        missing.push(path);
+        missing.add(hash);
       }
-    }
-    return missing;
+    });
+    return files.filter(({ hash }) => missing.has(hash)).map(({ path }) => path);
   }
 
   /** An empty text takes the name away. */
@@ -156,13 +160,12 @@ export class VersionStore {
 
   async #saveMissing(context: Context, files: readonly ReleasedFile[]): Promise<void> {
     const present = new Set((await this.#shared.list(context)).map(({ path }) => path));
-    for (const hash of new Set(files.map((file) => file.hash))) {
-      if (present.has(this.#path(hash))) continue;
+    await this.#several.run(new Set(files.map((file) => file.hash).filter((hash) => !present.has(this.#path(hash)))), async (hash) => {
       await this.#patience.run(() => this.#shared.save(context, this.#path(hash), this.#kept.path(hash))).catch((error: UserFilesError) => {
         // Somebody else has saved the same one.
         if (error.reason !== 'changed') throw error;
       });
-    }
+    });
   }
 
   /** What somebody has just used again has another revision, and stays. */

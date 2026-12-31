@@ -16,6 +16,7 @@ export class ProjectMessages {
   readonly #contexts: ProjectContexts;
   /** Changes only if the messages do, so that apps with another version of the shared code can mostly go on. */
   readonly #form = 1;
+  readonly #lastMs = 1000;
   /** Apps with another form of messages. */
   readonly #strangers = new Map<string, number>();
 
@@ -62,6 +63,16 @@ export class ProjectMessages {
   /** Tells all apps something. Nobody has to be there. */
   async tell(context: Context | StopContext, data: unknown): Promise<void> {
     await this.#send(context, { kind: 'state', data }).catch(() => undefined);
+  }
+
+  /**
+   * Tells it while the app is stopping. The message is on its way at once, so nobody waits for an answer: if no other app
+   * is open, it takes long to find out that there is none.
+   */
+  async tellLast(context: StopContext, data: unknown): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([this.tell(context, data), new Promise((resolve) => { timer = setTimeout(resolve, this.#lastMs); })]);
+    clearTimeout(timer);
   }
 
   /** Tells the app of the same name on the PCs of the others that there is a new version. */

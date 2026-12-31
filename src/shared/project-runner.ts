@@ -36,6 +36,7 @@ import { ProjectPipeline } from './project-pipeline.ts';
 import { ProjectPlace } from './project-place.ts';
 import { ReleaseGiver } from './release-giver.ts';
 import { ReleaseStore } from './release-store.ts';
+import { Several } from './several.ts';
 import { TestCollector } from './test-collector.ts';
 import { TestRunner } from './test-runner.ts';
 import { UsedReleases } from './used-releases.ts';
@@ -90,13 +91,13 @@ export class ProjectRunner {
       this.#contexts, new JsonFile<PipelineState>(inside('state.json'), { paused: false, long: {} }), this.#log,
       () => void this.#tell(false), () => this.#versions.settle(),
     );
-    const kept = new KeptFiles(inside('history/files'), tree), checker = new FileListChecker(), patience = new Patience(3, 2000), ignored = app.ignores ?? [];
+    const kept = new KeptFiles(inside('history/files'), tree), checker = new FileListChecker(), patience = new Patience(3, 2000), several = new Several(4), ignored = app.ignores ?? [];
     this.#versions = new VersionKeeper(
       this.#name, (app.quietMinutes ?? 10) * 60_000,
       new FileHistory(this.#files, ignored, inside('history/states'), tree, kept, 7, 5 * 1024 ** 3),
       new FilePlacer(this.#files, ignored, tree, kept, new JsonFile(inside('history/plan.json'), {})),
-      new VersionStore(this.#name, versions, kept, checker, new VersionAges(7, 30, 183), patience, new JsonFile(inside('history/unused.json'), { since: {} }), 2 * 86_400_000),
-      new PrivateBackup(backup, kept, checker, patience),
+      new VersionStore(this.#name, versions, kept, checker, new VersionAges(7, 30, 183), patience, several, new JsonFile(inside('history/unused.json'), { since: {} }), 2 * 86_400_000),
+      new PrivateBackup(backup, kept, checker, patience, several),
       this.#pipeline, this.#contexts, tree, kept, new JsonFile(inside('history/versions.json'), { place: '', held: false, conflicts: [] }), inside('theirs'), this.#log,
       () => void this.#tellVersion(),
     );
@@ -127,7 +128,7 @@ export class ProjectRunner {
     const news: AppNews = { status: { kind: 'closed', line: 'Closed' }, release: this.#pipeline.release?.number, address: this.#mount.pathUrl.href, asks: false };
     // Some seconds are left for what follows the end of the programs.
     const seconds = Math.max(1, Math.min(15, context.gracePeriod / 1000 - 4));
-    await Promise.all([this.#messages.tell(context, news), this.#pipeline.stop(), this.#programs.stop(seconds), this.#versions.stop(seconds)]);
+    await Promise.all([this.#messages.tellLast(context, news), this.#pipeline.stop(), this.#programs.stop(seconds), this.#versions.stop(seconds)]);
   }
 
   async #start(folder: string, tree: FileTree): Promise<void> {

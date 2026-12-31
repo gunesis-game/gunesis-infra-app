@@ -95,6 +95,8 @@ The files of an app are not in Git. The app keeps their history itself, without 
 
 **Cleaning up:** all versions of the last 7 days stay, then the last of each day for 30 days, then the last of each week for 6 months, and always those with a name. An app only removes what its own user has saved.
 
+Four files travel at the same time, because most of the time that a small one needs is waiting for an answer.
+
 An app needs nothing for this, but the user has to allow the launcher to keep files for them.
 
 ### Tests

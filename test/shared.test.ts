@@ -95,3 +95,11 @@ test('packages that come in pieces are put together, once', async (t) => {
   await assert.rejects(packages.joined('@x/none'), /not in the dependencies/);
   await assert.rejects(packages.joined('@x/other'), /does not come in pieces/);
 });
+
+test('an app that stops does not wait for others that are not there', async () => {
+  const sent: string[] = [], channel = { produce: (_context: unknown, text: string) => { sent.push(text); return new Promise<never>(() => {}); } };
+  const messages = new ProjectMessages('sample', {} as any, channel as any, {} as any), began = Date.now();
+  await messages.tellLast({} as any, 'closed');
+  assert.ok(Date.now() - began < 1500);
+  assert.match(sent[0]!, /"closed"/);
+});
