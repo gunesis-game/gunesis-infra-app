@@ -5,13 +5,15 @@ import type { ProgramRunner } from './program-runner.ts';
 import type { ToolPiece } from './tool-piece.ts';
 import type { ToolRecipe } from './tool-recipe.ts';
 
-/** Makes the packages of a tool. An app installs all of them, and puts them together with `place.joined`. */
+/** Makes the packages of a tool: its pieces, and one that has them as dependencies, so that an app only needs that one. */
 export class ToolPacker {
   readonly #tree: FileTree;
   readonly #runner: ProgramRunner;
   readonly #repository: string;
   /** What cf-infra accepts for a package. */
   readonly #limit: number;
+  readonly #system = { os: ['win32'], cpu: ['x64'] };
+  readonly #publishing = { publishConfig: { registry: 'https://npm.pkg.github.com', access: 'public' } };
 
   constructor(tree: FileTree, runner: ProgramRunner, repository: string, limit: number) {
     this.#tree = tree;
@@ -20,7 +22,7 @@ export class ToolPacker {
     this.#limit = limit;
   }
 
-  /** The names of the packages, in order. */
+  /** The names of the packages. The one for the apps is the last. */
   async pack(name: string, recipe: ToolRecipe, folder: string, packages: readonly ToolPiece[][], target: string): Promise<string[]> {
     await this.#tree.empty(target);
     const names = packages.map((_, index) => `@gunesis-game/${name}-${index + 1}`), work = `${target}.work`;
@@ -29,12 +31,14 @@ export class ToolPacker {
     for (let first = 0; first < packages.length; first += 4) {
       await Promise.all(packages.slice(first, first + 4).map((pieces, index) => this.#one(names[first + index], recipe, folder, pieces, packages.length, join(work, String(first + index)), target)));
     }
+    const whole = `@gunesis-game/${name}`;
+    await this.#whole(whole, recipe, names, join(work, 'whole'), target);
     await this.#tree.remove(work);
     for (const file of await readdir(target)) {
       const { size } = await stat(join(target, file));
       if (size > this.#limit) throw new Error(`${file} is ${size} bytes, over the limit of ${this.#limit}`);
     }
-    return names;
+    return [...names, whole];
   }
 
   async #one(name: string, recipe: ToolRecipe, folder: string, pieces: readonly ToolPiece[], count: number, work: string, target: string): Promise<void> {
@@ -43,16 +47,29 @@ export class ToolPacker {
       await mkdir(dirname(to), { recursive: true });
       await writeFile(to, (await readFile(join(folder, path))).subarray(start, end));
     }
-    const manifest = {
+    await this.#finish(work, target, {
       name, version: recipe.version, description: `A piece of ${recipe.title}, for the project's apps. Useless without the others.`,
-      license: recipe.license, homepage: recipe.homepage, repository: { type: 'git', url: `git+${this.#repository}.git` },
-      // The apps look at this, so that an incomplete tool is noticed.
-      pieces: count, os: ['win32'], cpu: ['x64'], files: ['src'],
-      publishConfig: { registry: 'https://npm.pkg.github.com', access: 'public' },
-    };
+      ...this.#origin(recipe), pieces: count, ...this.#system, files: ['src'], ...this.#publishing,
+    }, this.#readme(name, recipe, count));
+  }
+
+  /** pnpm brings the pieces, because they are its dependencies. */
+  async #whole(name: string, recipe: ToolRecipe, pieces: readonly string[], work: string, target: string): Promise<void> {
+    await mkdir(work);
+    await this.#finish(work, target, {
+      name, version: recipe.version, description: `${recipe.title}, for the project's apps`,
+      ...this.#origin(recipe), ...this.#system, files: [], dependencies: Object.fromEntries(pieces.map((piece) => [piece, recipe.version])), ...this.#publishing,
+    }, `# ${recipe.title}\n\nFor the project's apps, and only for Windows. It has no files itself. They are in the ${pieces.length} packages that it depends on, whose readme says where they come from.\n\nLicence: ${recipe.license}\n`);
+  }
+
+  async #finish(work: string, target: string, manifest: object, readme: string): Promise<void> {
     await writeFile(join(work, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-    await writeFile(join(work, 'README.md'), this.#readme(name, recipe, count));
+    await writeFile(join(work, 'README.md'), readme);
     await this.#runner.pnpm(['pack', '--pack-destination', target], work);
+  }
+
+  #origin(recipe: ToolRecipe): object {
+    return { license: recipe.license, homepage: recipe.homepage, repository: { type: 'git', url: `git+${this.#repository}.git` } };
   }
 
   #readme(name: string, recipe: ToolRecipe, count: number): string {

@@ -20,6 +20,7 @@ The apps find all of that in their folders. Small Python scripts that a build or
 - **Native TypeScript only:** Node.js strips the types by itself. Never add `typescript` or another compiler.
 - Erasable syntax only: no `enum`, runtime `namespace`, parameter properties, `import =`, decorators or `.tsx`. Use `import type` for types, and `.ts` in relative imports.
 - Node.js does no type checking, so contracts are enforced by checks at run time and by tests.
+- **Tools come only through pnpm:** the compiler, Python and the like are packages, which the pnpm config `gunesis-infra-app` puts into the `dependencies` of each app that needs them. Never add them by hand, and never download or install one with a script or code.
 - Dependencies of an app have fixed versions, because the number of a release is calculated from them.
 
 ## Coding rules (strict)

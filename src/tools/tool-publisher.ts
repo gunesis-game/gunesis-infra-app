@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { ProgramRunner } from './program-runner.ts';
 import type { ToolRecipe } from './tool-recipe.ts';
@@ -15,15 +17,31 @@ export class ToolPublisher {
   }
 
   async publish(name: string, recipe: ToolRecipe, sources: readonly string[], packages: string, names: readonly string[]): Promise<void> {
+    const missing = await this.#missing(recipe, packages, names);
     if (sources.length > 0) await this.#offer(`${name}-${recipe.version}`, recipe, sources);
     for (const one of names) {
-      const known = await this.#runner.pnpm(['view', `${one}@${recipe.version}`, 'version'], this.#folder).catch(() => '');
-      if (known.includes(recipe.version)) console.log(`${one} ${recipe.version} is published already`);
+      if (!missing.includes(one)) console.log(`${one} ${recipe.version} is published already`);
       else {
-        await this.#runner.pnpm(['publish', join(packages, `${one.replace(/^@/, '').replace('/', '-')}-${recipe.version}.tgz`), '--tag', 'latest', '--no-git-checks'], this.#folder);
+        await this.#runner.pnpm(['publish', this.#archive(packages, one, recipe), '--tag', 'latest', '--no-git-checks'], this.#folder);
         console.log(`Published ${one} ${recipe.version}`);
       }
     }
+  }
+
+  /** Pieces that were made at different times may divide the files differently, so that some would be in none of them. */
+  async #missing(recipe: ToolRecipe, packages: string, names: readonly string[]): Promise<string[]> {
+    const missing: string[] = [];
+    for (const one of names) {
+      const known = await this.#runner.pnpm(['view', `${one}@${recipe.version}`, 'dist.integrity'], this.#folder).catch(() => '');
+      const hash = createHash('sha512').update(await readFile(this.#archive(packages, one, recipe))).digest('base64');
+      if (!known.includes('sha512-')) missing.push(one);
+      else if (!known.includes(`sha512-${hash}`)) throw new Error(`${one} ${recipe.version} is published already, with other files. Give the tool a new number after the hyphen`);
+    }
+    return missing;
+  }
+
+  #archive(packages: string, name: string, recipe: ToolRecipe): string {
+    return join(packages, `${name.replace(/^@/, '').replace('/', '-')}-${recipe.version}.tgz`);
   }
 
   /** It only becomes visible when it is complete. */

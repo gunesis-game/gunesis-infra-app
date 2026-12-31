@@ -42,8 +42,8 @@ export class ToolChecker {
       await mkdir(dirname(target), { recursive: true });
       await rename(join(partial, 'package'), target);
     }
-    await writeFile(join(work, 'package.json'), JSON.stringify({ name: 'check', version: '0.0.1', dependencies: Object.fromEntries(names.map((one) => [one, recipe.version])) }));
-    return this.#packages.joined(`@gunesis-game/${name}-`);
+    await writeFile(join(work, 'package.json'), JSON.stringify({ name: 'check', version: '0.0.1', dependencies: { [`@gunesis-game/${name}`]: recipe.version } }));
+    return this.#packages.joined(`@gunesis-game/${name}`);
   }
 
   /** Nothing else is within reach: a tool that borrows something from this computer would fail for others. */

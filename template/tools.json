@@ -1,0 +1,21 @@
+{
+  "versions": {
+    "@gunesis-game/gcc": "16.2.0-1",
+    "@gunesis-game/python": "3.13.17-1"
+  },
+  "apps": {
+    "gunesis-core": [
+      "@gunesis-game/gcc"
+    ],
+    "gunesis-shard": [
+      "@gunesis-game/gcc"
+    ],
+    "gunesis-shard-manager": [
+      "@gunesis-game/gcc"
+    ],
+    "gunesis-godot": [
+      "@gunesis-game/gcc",
+      "@gunesis-game/python"
+    ]
+  }
+}

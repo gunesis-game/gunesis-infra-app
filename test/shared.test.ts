@@ -60,20 +60,23 @@ test('the copy of the files only gets what changed, and leaves out what a progra
 
 test('packages that come in pieces are put together, once', async (t) => {
   const fixtures = new Fixtures(t), dir = fixtures.temporaryDir();
-  const dependencies = { '@x/big-1': '1.0.0', '@x/big-2': '1.0.0', '@x/other': '1.0.0' };
+  const dependencies = { '@x/big': '1.0.0', '@x/other': '1.0.0' };
   fixtures.write(dir, {
     'package.json': JSON.stringify({ name: '@x/app', version: '0.0.1', dependencies }),
-    ...Object.fromEntries(Object.keys(dependencies).map((name) => [`node_modules/${name}/package.json`, '{}'])),
-    'node_modules/@x/big-1/src/lib/file.bin.part1of2': 'one,', 'node_modules/@x/big-1/src/a.txt': 'a',
-    'node_modules/@x/big-2/src/lib/file.bin.part2of2': 'two', 'node_modules/@x/other/src/c.txt': 'c',
+    'node_modules/@x/other/package.json': '{}', 'node_modules/@x/big/package.json': JSON.stringify({ dependencies: { '@x/big-1': '1.0.0', '@x/big-2': '1.0.0', '@x/big-help': '1.0.0' } }),
+    // Where only the package itself finds them, as with pnpm.
+    ...Object.fromEntries([1, 2].map((number) => [`node_modules/@x/big/node_modules/@x/big-${number}/package.json`, '{}'])),
+    'node_modules/@x/big/node_modules/@x/big-1/src/lib/file.bin.part1of2': 'one,', 'node_modules/@x/big/node_modules/@x/big-1/src/a.txt': 'a',
+    'node_modules/@x/big/node_modules/@x/big-2/src/lib/file.bin.part2of2': 'two', 'node_modules/@x/other/src/c.txt': 'c',
   });
   mkdirSync(join(dir, 'packages'));
   const packages = new PackageFolders(join(dir, 'package.json'), join(dir, 'packages'), new FileTree(), new JsonFile(join(dir, 'packages.json'), {}));
-  const folder = await packages.joined('@x/big-');
+  const folder = await packages.joined('@x/big');
   assert.equal(readFileSync(join(folder, 'lib/file.bin'), 'utf8'), 'one,two');
   assert.deepEqual(await new FileTree().list(folder), ['a.txt', 'lib/file.bin']);
   writeFileSync(join(folder, 'mark'), '');
-  assert.equal(await packages.joined('@x/big-'), folder);
+  assert.equal(await packages.joined('@x/big'), folder);
   assert.ok(existsSync(join(folder, 'mark')));
-  await assert.rejects(packages.joined('@x/none-'), /no package/);
+  await assert.rejects(packages.joined('@x/none'), /not in the dependencies/);
+  await assert.rejects(packages.joined('@x/other'), /does not come in pieces/);
 });

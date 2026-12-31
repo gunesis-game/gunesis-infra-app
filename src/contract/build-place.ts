@@ -16,10 +16,10 @@ export interface BuildPlace {
   /** The folder of a package in the `dependencies`. Its files must not be changed. */
   package(name: string): string;
   /**
-   * The folder with the contents of all packages in the `dependencies` whose names start with this text, put together.
-   * It is for what is too large for one package. Only what is in the folder `src` of each is taken.
+   * The folder of a tool that is too large for one package, such as the compiler. pnpm installs its pieces, because the
+   * tool's package depends on them. They are put together at the first use, and again when the version changes.
    */
-  joined(prefix: string): Promise<string>;
+  joined(tool: string): Promise<string>;
   /** Starts a program, which has to be in the list in `src/programs.ts`, and waits. Throws an error if it does not end well. */
   run(program: string, options: readonly string[], settings?: ProgramSettings): Promise<ProgramResult>;
   /** Writes a line in the log, which the page shows. */

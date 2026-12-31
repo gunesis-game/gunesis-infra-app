@@ -215,7 +215,7 @@ export class ProjectPipeline {
         signal,
         release: (app) => this.#used.files(app),
         package: (name) => this.#packages.find(name),
-        joined: (prefix) => this.#packages.joined(prefix),
+        joined: (tool) => this.#packages.joined(tool),
         run: (program, options, settings) => this.#programs.runWell(program, options, settings, signal),
         log: (text) => this.#log.line(text),
       });

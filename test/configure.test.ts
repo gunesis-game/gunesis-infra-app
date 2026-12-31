@@ -32,6 +32,22 @@ test('doing it again changes nothing, and keeps what the author wrote', async (t
   assert.equal(fixtures.read(dir, 'package.json') + fixtures.read(dir, 'config/gunesis.json'), before);
 });
 
+test('each app gets its tools in its dependencies, in the version for all apps', async (t) => {
+  const fixtures = new Fixtures(t), { versions, apps } = JSON.parse(fixtures.read(fixtures.packageDir, 'template/tools.json'));
+  const set = async (name: string, more: object = {}) => {
+    const dir = fixtures.repo(name, { 'package.json': JSON.stringify({ name: `@gunesis-game/${name}`, version: '0.0.1', ...more }) });
+    return JSON.parse(fixtures.read(await fixtures.configure(dir), 'package.json'));
+  };
+  const gcc = '@gunesis-game/gcc', python = '@gunesis-game/python';
+  assert.deepEqual((await set('gunesis-godot')).dependencies, { [gcc]: versions[gcc], [python]: versions[python] });
+  assert.equal((await set('gunesis-blender')).dependencies, undefined);
+  // What was set by hand is put right, and what is the author's own stays.
+  const { dependencies, devDependencies } = await set('gunesis-core', { dependencies: { other: '1.0.0', [gcc]: '^1.0.0', [`${gcc}-1`]: '1.0.0', [python]: '1.0.0', [`${gcc}-help`]: '1.0.0' }, devDependencies: { [gcc]: '1.0.0' } });
+  assert.deepEqual(dependencies, { [gcc]: versions[gcc], [`${gcc}-help`]: '1.0.0', other: '1.0.0' });
+  assert.equal(devDependencies, undefined);
+  for (const tools of Object.values<string[]>(apps)) for (const tool of tools) assert.match(versions[tool], /^\d+\.\d+\.\d+-\d+$/);
+});
+
 test('the class can have another name and place', async (t) => {
   const fixtures = new Fixtures(t);
   const dir = await fixtures.configure(fixtures.repo('sample', { 'src/deep/thing.ts': `import type { ProjectApp } from '../../config/gunesis/project-app.ts';\n/** export class Not implements ProjectApp {} */\nexport class Thing implements ProjectApp {}\n`, 'src/programs.ts': fixtures.read(fixtures.packageDir, 'template/start/src/programs.ts') }));

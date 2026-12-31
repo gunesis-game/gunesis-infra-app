@@ -31,31 +31,27 @@ export class PackageFolders {
     return dirname(createRequire(this.#manifest).resolve(`${name}/package.json`));
   }
 
-  async joined(prefix: string): Promise<string> {
-    const packages = Object.entries(this.app().dependencies).filter(([name]) => name.startsWith(prefix)).sort();
-    if (packages.length === 0) throw new Error(`no package in the dependencies has a name that starts with ${prefix}`);
-    const name = prefix.replace(/^@/, '').replaceAll(/[^\w-]+/g, '-').replace(/-+$/, '');
-    const target = join(this.#folder, name), partial = `${target}.partial`, from = JSON.stringify(packages);
+  /** Puts together the pieces of a package, which are its dependencies with its own name and a number. pnpm installed them. */
+  async joined(tool: string): Promise<string> {
+    const version = this.app().dependencies[tool];
+    if (version === undefined) throw new Error(`${tool} is not in the dependencies`);
+    const manifest = join(this.find(tool), 'package.json');
+    const { dependencies = {} } = JSON.parse(readFileSync(manifest, 'utf8')) as { dependencies?: Record<string, string> };
+    const pieces = Object.entries(dependencies).filter(([name]) => name.startsWith(`${tool}-`) && /^\d+$/.test(name.slice(tool.length + 1))).sort();
+    if (pieces.length === 0) throw new Error(`${tool} does not come in pieces`);
+    const name = tool.replace(/^@/, '').replaceAll(/[^\w-]+/g, '-');
+    const target = join(this.#folder, name), partial = `${target}.partial`, from = JSON.stringify(pieces);
     const known = await this.#record.read();
     if (known[name] === from) return target;
-    this.#checkPieces(prefix, packages.map(([one]) => one));
     await this.#tree.empty(partial);
-    for (const [one] of packages) await this.#tree.copy(join(this.find(one), 'src'), partial);
+    // Only the package itself can see its dependencies.
+    for (const [piece] of pieces) await this.#tree.copy(join(dirname(createRequire(manifest).resolve(`${piece}/package.json`)), 'src'), partial);
     await this.#joinParts(partial);
     await this.#record.write({ ...known, [name]: '' });
     await this.#tree.remove(target);
     await this.#tree.move(partial, target);
     await this.#record.write({ ...known, [name]: from });
     return target;
-  }
-
-  /** A tool without one of its pieces can fail in ways that nobody understands. */
-  #checkPieces(prefix: string, names: readonly string[]): void {
-    const manifests = names.map((name) => JSON.parse(readFileSync(join(this.find(name), 'package.json'), 'utf8')));
-    const pieces = manifests.find((manifest) => manifest.pieces !== undefined)?.pieces;
-    if (pieces === undefined) return;
-    if (pieces !== names.length) throw new Error(`${prefix} has ${pieces} packages, and ${names.length} are in the dependencies`);
-    if (new Set(manifests.map(({ version }) => version)).size > 1) throw new Error(`the packages of ${prefix} do not have the same version`);
   }
 
   /** A file that is too large by itself comes in parts, such as `big.lib.part1of3`. */

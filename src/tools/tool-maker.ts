@@ -50,7 +50,7 @@ export class ToolMaker {
     console.log(`Made ${names.length} packages`);
     await this.#checker.check(this.#name, recipe, tool, packages, names, join(this.#folder, 'check'));
     await this.#made.write({ version: recipe.version, names, hashes: await this.#hashes(packages) });
-    console.log(`They work. To use them:\npnpm add --save-exact ${names.map((name) => `${name}@${recipe.version}`).join(' ')}`);
+    console.log(`They work. When they are published, template/tools.json gives them to the apps: ${names.at(-1)} ${recipe.version}`);
   }
 
   async publish(): Promise<void> {

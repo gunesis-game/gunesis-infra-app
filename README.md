@@ -91,12 +91,16 @@ Every program is started directly, and has an open line to the app, its standard
 
 ### The compiler and Python
 
-They come as packages of their own, in pieces that are small enough for cf-infra. An app adds **all** pieces of a tool to its dependencies, in the same version, and `place.joined` puts them together in the app's folder. If a piece is missing, it says so. The numbers of the pieces are in the output of the workflow that made them.
+**They are set by this package, and installed by pnpm.** [`template/tools.json`](template/tools.json) says which app gets which tools, and in which version. With every pnpm command, exactly these are put into the app's `dependencies`, and pnpm installs them in the same run. What an author changes there by hand is set back, so all apps use the same version.
+
+A tool is one package, which has its pieces as dependencies, because a single one would be too large for cf-infra. pnpm brings them along. `place.joined` puts them together in the app's folder when they are first used, and again after a new version. It downloads nothing. This is not a script that runs when installing, because the launcher does not run any.
+
+For a new version of a tool: change its file in [`tools/`](tools), let the workflow "Tools" publish it, and then change `template/tools.json` and publish this package.
 
 | Tool | In `build` | What it is |
 |---|---|---|
-| GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc-'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
-| Python 3.13.17 | `join(await place.joined('@gunesis-game/python-'), 'python.exe')` | With SCons and zstandard, for Godot's build |
+| GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
+| Python 3.13.17 | `join(await place.joined('@gunesis-game/python'), 'python.exe')` | With SCons and zstandard, for Godot's build |
 
 The compiler needs `TEMP`, and its own `bin` folder in `PATH`. SCons needs `PROCESSOR_ARCHITECTURE`.
 
@@ -110,7 +114,7 @@ The compiler needs `TEMP`, and its own `bin` folder in `PATH`. SCons needs `PROC
 | `.github/workflows/test.yml` and `publish.yml` | No |
 | `AGENTS.md` and `CLAUDE.md` | No |
 | `config/gunesis.json` | No. It remembers what was written, so that a newer version can clean up. |
-| `package.json`, `.npmrc`, `pnpm-workspace.yaml` | What cf-infra-app does not manage, and the scripts |
+| `package.json`, `.npmrc`, `pnpm-workspace.yaml` | What cf-infra-app does not manage, and the scripts. Not the tools in the dependencies. |
 | `src/own-app.ts`, `src/programs.ts`, `test/app.test.ts`, `.gitignore` | Yes. They are written once, when the repo is new. |
 
 Every pnpm command checks it again, and fails with an explanation if the repo:
@@ -118,7 +122,7 @@ Every pnpm command checks it again, and fails with an explanation if the repo:
 - has no class that implements `ProjectApp`, or more than one
 - has a changed file that belongs to this package. Delete it and install again to restore it.
 - has C++ code, Blender or Godot files, textures, models, sounds, programs or keys anywhere, because it is public
-- has a dependency without a fixed version
+- has a dependency without a fixed version, except the tools, which it sets itself
 - breaks a rule of cf-infra-app
 
 ## Work on this package

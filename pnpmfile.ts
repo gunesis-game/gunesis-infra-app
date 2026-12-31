@@ -11,6 +11,7 @@ import { ManagedFiles } from './src/configure/managed-files.ts';
 import { ProjectClassFinder } from './src/configure/project-class-finder.ts';
 import { ProjectConfigurer } from './src/configure/project-configurer.ts';
 import { ProjectManifest } from './src/configure/project-manifest.ts';
+import { ProjectTools } from './src/configure/project-tools.ts';
 import { StartFiles } from './src/configure/start-files.ts';
 import { TextFiles } from './src/configure/text-files.ts';
 
@@ -21,7 +22,7 @@ const configurer = new ProjectConfigurer(
   new AppliedRecord(files, 'config/gunesis.json'),
   new ProjectClassFinder(files),
   new ForbiddenFiles(files),
-  new ProjectManifest(files),
+  new ProjectManifest(files, new ProjectTools(files, join(import.meta.dirname, 'template/tools.json'))),
   contract.hooks,
   files,
 );

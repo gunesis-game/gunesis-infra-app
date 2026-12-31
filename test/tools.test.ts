@@ -47,7 +47,7 @@ async function sample(fixtures: Fixtures, change: Partial<ToolRecipe> = {}) {
 test('a tool becomes packages below the limit, which an app can put together again', async (t) => {
   const { maker, folder, work } = await sample(new Fixtures(t));
   await maker.make();
-  assert.ok(readdirSync(join(folder, 'packages')).length >= 3);
+  assert.ok(readdirSync(join(folder, 'packages')).length >= 4);
   assert.deepEqual(await new FileTree().list(join(work, 'gunesis-game-sample')), ['inner/LICENSE', 'inner/NOTICE', 'inner/bin/tool.exe', 'inner/large.bin']);
   assert.ok(existsSync(join(folder, 'made.json')));
 
@@ -69,14 +69,15 @@ test('a tool that does not work is not published', async (t) => {
   await assert.rejects(maker.publish(), /not made and checked/);
 });
 
-test('an app notices that a piece of a tool is missing or from another version', async (t) => {
-  const fixtures = new Fixtures(t), dir = fixtures.temporaryDir();
-  const joined = async (dependencies: Record<string, string>) => {
-    fixtures.write(dir, { 'package.json': JSON.stringify({ name: 'app', version: '1.0.0', dependencies }) });
-    for (const [name, version] of Object.entries(dependencies)) fixtures.write(join(dir, 'node_modules', name), { 'package.json': JSON.stringify({ name, version, pieces: 2 }), [`src/${name.at(-1)}.txt`]: version });
-    return new PackageFolders(join(dir, 'package.json'), dir, new FileTree(), new JsonFile(join(dir, 'joined.json'), {})).joined('@x/tool-');
-  };
-  await assert.rejects(joined({ '@x/tool-1': '1.0.0' }), /has 2 packages, and 1 are in the dependencies/);
-  await assert.rejects(joined({ '@x/tool-1': '1.0.0', '@x/tool-2': '1.0.1' }), /do not have the same version/);
-  assert.deepEqual(await new FileTree().list(await joined({ '@x/tool-1': '1.0.0', '@x/tool-2': '1.0.0' })), ['1.txt', '2.txt']);
+test('pieces that were made at different times are not mixed', async (t) => {
+  const dir = new Fixtures(t).temporaryDir(), published: string[] = [];
+  for (const name of ['sample-1', 'sample']) writeFileSync(join(dir, `gunesis-game-${name}-1.0.0-1.tgz`), name);
+  const known: Record<string, string> = { '@gunesis-game/sample-1@1.0.0-1': `sha512-${createHash('sha512').update('sample-1').digest('base64')}` };
+  const runner = { pnpm: async ([task, what]: string[]) => task === 'view' ? known[what!] ?? '' : (published.push(what!), '') } as unknown as ProgramRunner;
+  const publish = () => new ToolPublisher(runner, dir, 'main').publish('sample', { version: '1.0.0-1' } as ToolRecipe, [], dir, ['@gunesis-game/sample-1', '@gunesis-game/sample']);
+  await publish();
+  assert.deepEqual(published, [join(dir, 'gunesis-game-sample-1.0.0-1.tgz')]);
+  known['@gunesis-game/sample-1@1.0.0-1'] = 'sha512-other';
+  await assert.rejects(publish(), /with other files/);
+  assert.equal(published.length, 1);
 });
