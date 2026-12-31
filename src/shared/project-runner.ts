@@ -8,14 +8,21 @@ import type { SharedUserFiles } from '../shared-user-files.ts';
 import type { StateConsumer } from '../state-consumer.ts';
 import type { StateProducer } from '../state-producer.ts';
 import type { StopContext } from '../stop-context.ts';
+import type { UserFiles } from '../user-files.ts';
 import type { AppNews } from './app-news.ts';
+import { FileHistory } from './file-history.ts';
+import { FileListChecker } from './file-list-checker.ts';
 import { FileMirror } from './file-mirror.ts';
+import { FilePlacer } from './file-placer.ts';
 import { FileTree } from './file-tree.ts';
 import { FolderWatcher } from './folder-watcher.ts';
 import { JsonFile } from './json-file.ts';
+import { KeptFiles } from './kept-files.ts';
 import { PackageFolders } from './package-folders.ts';
 import type { PageContent } from './page-content.ts';
+import { PageWriter } from './page-writer.ts';
 import type { PipelineState } from './pipeline-state.ts';
+import { PrivateBackup } from './private-backup.ts';
 import { ProgramStarter } from './program-starter.ts';
 import type { ProjectApp } from './project-app.ts';
 import { ProjectChain } from './project-chain.ts';
@@ -31,6 +38,10 @@ import { ReleaseStore } from './release-store.ts';
 import { TestCollector } from './test-collector.ts';
 import { TestRunner } from './test-runner.ts';
 import { UsedReleases } from './used-releases.ts';
+import { VersionAges } from './version-ages.ts';
+import { VersionKeeper } from './version-keeper.ts';
+import { VersionStore } from './version-store.ts';
+import { VersionsPage } from './versions-page.ts';
 
 /**
  * Runs one app of the project: creates the classes of the shared code, connects them, and gives each request and message
@@ -43,19 +54,22 @@ export class ProjectRunner {
   readonly #files: string;
   readonly #log = new ProjectLog(200, console);
   readonly #programs = new ProgramStarter();
-  readonly #page = new ProjectPage();
+  readonly #writer = new PageWriter();
+  readonly #page = new ProjectPage(this.#writer);
+  readonly #versionsPage = new VersionsPage(this.#writer);
   readonly #chain = new ProjectChain(['gunesis-core', 'gunesis-shard', 'gunesis-shard-manager', 'gunesis-godot', 'gunesis-blender']);
   readonly #stopping = new AbortController();
   readonly #contexts: ProjectContexts;
   readonly #used: UsedReleases;
   readonly #giver: ReleaseGiver;
   readonly #pipeline: ProjectPipeline;
+  readonly #versions: VersionKeeper;
   readonly #place: ProjectPlace;
   readonly #watcher: FolderWatcher;
   readonly #ready: Promise<void>;
   readonly #messages: ProjectMessages;
 
-  constructor(app: ProjectApp, mount: Mount, incoming: StateConsumer, channel: StateProducer<string>, work: Folder, shared: SharedUserFiles) {
+  constructor(app: ProjectApp, mount: Mount, incoming: StateConsumer, channel: StateProducer<string>, work: Folder, shared: SharedUserFiles, versions: SharedUserFiles, backup: UserFiles) {
     const inside = (name: string): string => join(work.path, name), tree = new FileTree();
     this.#app = app;
     this.#mount = mount;
@@ -73,7 +87,17 @@ export class ProjectRunner {
       packages, this.#used, store, this.#programs,
       new TestCollector(app, tree), new TestRunner(this.#programs, tree, inside('scratch')),
       this.#contexts, new JsonFile<PipelineState>(inside('state.json'), { paused: false, long: {} }), this.#log,
-      () => void this.#tell(false),
+      () => void this.#tell(false), () => this.#versions.settle(),
+    );
+    const kept = new KeptFiles(inside('history/files'), tree), checker = new FileListChecker(), ignored = app.ignores ?? [];
+    this.#versions = new VersionKeeper(
+      this.#name, (app.quietMinutes ?? 10) * 60_000,
+      new FileHistory(this.#files, ignored, inside('history/states'), tree, kept, 7, 5 * 1024 ** 3),
+      new FilePlacer(this.#files, ignored, tree, kept, new JsonFile(inside('history/plan.json'), {})),
+      new VersionStore(this.#name, versions, kept, checker, new VersionAges(7, 30, 183), new JsonFile(inside('history/unused.json'), { since: {} }), 2 * 86_400_000),
+      new PrivateBackup(backup, kept, checker),
+      this.#pipeline, this.#contexts, tree, kept, new JsonFile(inside('history/versions.json'), { place: '', held: false, conflicts: [] }), inside('theirs'), this.#log,
+      () => void this.#tellVersion(),
     );
     this.#place = new ProjectPlace(this.#files, inside('kept'), this.#programs, this.#pipeline, store, this.#messages, this.#contexts, this.#log);
     this.#watcher = new FolderWatcher(this.#files, 1000, this.#log);
@@ -90,9 +114,10 @@ export class ProjectRunner {
     const { request } = context, url = new URL(request.url), base = this.#mount.pathUrl.pathname;
     const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
     if (request.method === 'POST') return this.#press(request, path, url.searchParams);
+    if (request.method === 'GET' && path === 'versions') return this.#showVersions(url.searchParams.get('id'));
     if (request.method !== 'GET' || !['', 'content'].includes(path)) return new Response('There is nothing here', { status: 404 });
     const content = await this.#content();
-    return new Response(path === '' ? this.#page.whole(content) : this.#page.content(content), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    return this.#html(path === '' ? this.#page.whole(content) : this.#page.content(content));
   }
 
   async stop(context: StopContext): Promise<void> {
@@ -101,13 +126,17 @@ export class ProjectRunner {
     const news: AppNews = { status: { kind: 'closed', line: 'Closed' }, release: this.#pipeline.release?.number, address: this.#mount.pathUrl.href, asks: false };
     // Some seconds are left for what follows the end of the programs.
     const seconds = Math.max(1, Math.min(15, context.gracePeriod / 1000 - 4));
-    await Promise.all([this.#messages.tell(context, news), this.#pipeline.stop(), this.#programs.stop(seconds)]);
+    await Promise.all([this.#messages.tell(context, news), this.#pipeline.stop(), this.#programs.stop(seconds), this.#versions.stop(seconds)]);
   }
 
   async #start(folder: string, tree: FileTree): Promise<void> {
-    for (const name of ['files', 'mirror', 'kept']) await mkdir(join(folder, name), { recursive: true });
+    for (const name of ['files', 'mirror', 'kept', 'history']) await mkdir(join(folder, name), { recursive: true });
     await tree.empty(join(folder, 'scratch'));
-    if (this.#app.build !== undefined) this.#watcher.start(() => this.#pipeline.look());
+    await this.#versions.start();
+    this.#watcher.start(() => {
+      this.#versions.changed();
+      if (this.#app.build !== undefined) this.#pipeline.look();
+    });
     await this.#pipeline.start();
     void this.#tell(true);
   }
@@ -122,14 +151,24 @@ export class ProjectRunner {
     }
   }
 
+  async #tellVersion(): Promise<void> {
+    // Apps that were made with this one may have waited for it.
+    void this.#tell(false);
+    await this.#messages.tellVersion(await this.#contexts.current(this.#stopping.signal)).catch(() => {});
+  }
+
   async #answer(context: Context, message: ProjectMessage): Promise<Response> {
     if (!this.#messages.understands(message)) return this.#messages.refuse('another version of the shared code');
     try {
       switch (message.kind) {
+        case 'version':
+          this.#versions.look();
+          return this.#messages.answer(null);
         case 'state': {
           const news = this.#chain.hear(message.from, message.data);
           if (news?.asks) void this.#tell(false);
           if (news?.release !== undefined && this.#used.uses(message.from) && this.#used.number(message.from) !== news.release) this.#pipeline.look(message.from);
+          if (this.#used.uses(message.from)) this.#versions.settle();
           return this.#messages.answer(null);
         }
         case 'release':
@@ -169,10 +208,54 @@ export class ProjectRunner {
         }
         break;
       }
+      case 'share':
+        // The page shows how far it is.
+        void this.#versions.shareNow();
+        break;
+      case 'hold':
+      case 'release-hold':
+        await this.#versions.hold(path === 'hold');
+        break;
+      case 'take':
+        await this.#versions.takeOver(Number(values.get('number')));
+        break;
+      case 'theirs':
+        await this.#versions.useTheirs(values.get('path') ?? '');
+        break;
+      case 'solved':
+        await this.#versions.solved();
+        break;
+      case 'backup-use':
+        await this.#versions.useBackup();
+        break;
+      case 'backup-leave':
+        await this.#versions.declineBackup();
+        break;
+      case 'use':
+        await this.#versions.use(values.get('id') ?? '', values.get('path') ?? undefined);
+        break;
+      case 'name':
+        await this.#versions.name(Number(values.get('number')), new URLSearchParams(await request.text()).get('text') ?? '');
+        return this.#back('versions');
       default:
         return new Response('There is nothing here', { status: 404 });
     }
-    return new Response(null, { status: 303, headers: { location: this.#mount.pathUrl.href } });
+    return this.#back('');
+  }
+
+  #back(path: string): Response {
+    return new Response(null, { status: 303, headers: { location: new URL(path, this.#mount.pathUrl).href } });
+  }
+
+  #html(text: string): Response {
+    return new Response(text, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+
+  async #showVersions(id: string | null): Promise<Response> {
+    const { entries, states, overview } = this.#versions;
+    if (id === null) return this.#html(this.#versionsPage.all(this.#name, overview.problem, entries, states));
+    const files = await this.#versions.files(id).catch(() => undefined);
+    return files === undefined ? new Response('This state is not there, or cannot be reached now', { status: 404 }) : this.#html(this.#versionsPage.one(id, files, states.at(-1)?.files ?? []));
   }
 
   async #content(): Promise<PageContent> {
@@ -186,6 +269,7 @@ export class ProjectRunner {
       chain: others.some((one) => one.app === app) ? others.map((one) => one.app === app ? own : one) : [...others, own],
       programs: this.#programs.running(),
       warnings: this.#messages.misunderstandings(),
+      versions: this.#versions.overview,
       files: this.#files,
       parts: parts ?? [],
       log: this.#log.lines(),

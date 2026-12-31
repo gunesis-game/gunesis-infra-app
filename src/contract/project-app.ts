@@ -18,7 +18,7 @@ export interface ProjectApp {
   readonly ignores?: readonly string[];
   /** What other apps get of a release: files, or folders with a `/` at the end. Nothing if it is left out. */
   readonly gives?: readonly string[];
-  /** After how many minutes without a change the longer tests run. 10 if it is left out. */
+  /** After how many minutes without a change the longer tests run, and what works is shared. 10 if it is left out. */
   readonly quietMinutes?: number;
   /** Fills `place.candidate`. If it throws an error, there is no release, and the page shows its message. */
   build?(place: BuildPlace): Promise<void>;

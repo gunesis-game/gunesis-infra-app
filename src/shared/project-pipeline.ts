@@ -40,12 +40,18 @@ export class ProjectPipeline {
   readonly #log: ProjectLog;
   /** Called when the kind of status or the release in use has changed. */
   readonly #changed: () => void;
+  /** Called when nothing is built or tested any more. */
+  readonly #rested: () => void;
   readonly #stopping = new AbortController();
   /** The apps to ask for a newer release. */
   readonly #ask: Set<string>;
   #state: PipelineState = { paused: false, long: {} };
   #status: PipelineStatus = { kind: 'looking', line: 'Looking for changes' };
   #release: ReleaseRecord | undefined;
+  /** What the release in use was made from. */
+  #source: readonly Omit<ReleasedFile, 'size'>[] | undefined;
+  /** The release whose longer tests were tried, also if they could not run. */
+  #tried: string | undefined;
   #wanted = false;
   #forced = false;
   #working: Promise<void> | undefined;
@@ -69,6 +75,7 @@ export class ProjectPipeline {
     record: JsonFile<PipelineState>,
     log: ProjectLog,
     changed: () => void,
+    rested: () => void,
   ) {
     this.#app = app;
     this.#folder = folder;
@@ -84,6 +91,7 @@ export class ProjectPipeline {
     this.#record = record;
     this.#log = log;
     this.#changed = changed;
+    this.#rested = rested;
     this.#ask = new Set(app.uses);
   }
 
@@ -98,6 +106,21 @@ export class ProjectPipeline {
   /** The release in use. */
   get release(): ReleaseRecord | undefined {
     return this.#release;
+  }
+
+  /** The app's files that the release in use was made from, or undefined if that is not known, or the app makes none. */
+  get source(): readonly Omit<ReleasedFile, 'size'>[] | undefined {
+    return this.#source;
+  }
+
+  /** Whether the newest files are good for others: they have passed all tests, also the longer ones. */
+  get verdict(): 'busy' | 'good' | 'bad' {
+    if (this.#working !== undefined || this.#longer !== undefined || this.#status.kind === 'looking') return 'busy';
+    if (this.#status.kind !== 'ready' || this.held) return 'bad';
+    if (this.#app.build === undefined) return 'good';
+    const long = this.#release && this.#state.long[this.#release.number];
+    if (long === undefined) return this.#tried === this.#release?.number ? 'bad' : 'busy';
+    return long.every(({ ok }) => ok) ? 'good' : 'bad';
   }
 
   /** Whether something waits until the pause is over. */
@@ -119,6 +142,11 @@ export class ProjectPipeline {
     if (app !== undefined) this.#ask.add(app);
     this.#wanted = true;
     this.#wake();
+  }
+
+  /** Runs the longer tests without waiting for the quiet time, but not again if they could not run. */
+  hurry(): void {
+    if (this.#status.kind === 'ready' && this.#tried !== this.#release?.number) this.#testLonger();
   }
 
   /** Builds what was refused once more. */
@@ -165,6 +193,7 @@ export class ProjectPipeline {
     if (this.#stopping.signal.aborted) return;
     if (this.#status.kind === 'ready') this.#timer = setTimeout(() => this.#testLonger(), (this.#app.quietMinutes ?? 10) * 60_000);
     else if (this.#status.kind === 'waiting') this.#timer = setTimeout(() => this.#askAgain(), this.#retry);
+    this.#rested();
   }
 
   async #once(): Promise<void> {
@@ -182,7 +211,7 @@ export class ProjectPipeline {
     const forced = this.#forced;
     this.#forced = false;
     const known = await this.#store.find(number);
-    if (known !== undefined) return this.#use(known);
+    if (known !== undefined) return this.#use(known, files);
     if (!forced && this.#state.refused?.number === number) return this.#refuse(this.#state.refused);
 
     const candidate = join(this.#folder, 'candidates', number), result = join(candidate, 'files');
@@ -195,7 +224,7 @@ export class ProjectPipeline {
       if (failed.length > 0) return await this.#refuse({ number, what: `${failed.map((test) => `The test "${test.name}"`).join(' and ')} failed`, why: failed.map(({ name: test, why }) => `${test}: ${why}`).join('\n\n') });
       const record: ReleaseRecord = { app: name, number, madeAt: new Date().toISOString(), from, files: made };
       await this.#store.add(candidate, record);
-      await this.#use(record);
+      await this.#use(record, files);
     } finally {
       await this.#tree.remove(candidate).catch(() => {});
     }
@@ -245,7 +274,8 @@ export class ProjectPipeline {
     return results;
   }
 
-  async #use(release: ReleaseRecord): Promise<void> {
+  async #use(release: ReleaseRecord, source: readonly Omit<ReleasedFile, 'size'>[]): Promise<void> {
+    this.#source = source;
     const isNew = this.#release?.number !== release.number;
     this.#release = release;
     if (isNew || this.#state.refused !== undefined || this.#state.current !== release.number) await this.#remember({ current: release.number, refused: undefined });
@@ -268,20 +298,28 @@ export class ProjectPipeline {
   /** The copy of the files still is what the release was made from, because the status is "ready". */
   #testLonger(): void {
     const release = this.#release;
-    if (release === undefined || this.#state.long[release.number] !== undefined || this.#working !== undefined) return;
+    if (release === undefined || this.#state.long[release.number] !== undefined || this.#working !== undefined || this.#longer !== undefined) return;
+    clearTimeout(this.#timer);
     const stop = new AbortController();
-    this.#longer = { stop, done: this.#runLonger(release, stop.signal).finally(() => this.#longer = undefined) };
+    this.#longer = {
+      stop,
+      done: this.#runLonger(release, stop.signal).finally(() => {
+        this.#longer = undefined;
+        if (stop.signal.aborted) return;
+        this.#tried = release.number;
+        this.#rested();
+      }),
+    };
   }
 
   async #runLonger({ number }: ReleaseRecord, signal: AbortSignal): Promise<void> {
     try {
       const tests = (await this.#collector.collect(join(this.#folder, 'mirror'))).filter(({ long }) => long);
-      if (tests.length === 0) return;
-      const results = await this.#runner.run(tests, this.#store.files(number), signal, (at) => this.#show('ready', `Ready. Longer tests, ${at} of ${tests.length}`));
+      const results = tests.length === 0 ? [] : await this.#runner.run(tests, this.#store.files(number), signal, (at) => this.#show('ready', `Ready. Longer tests, ${at} of ${tests.length}`));
       const long = Object.fromEntries([...Object.entries(this.#state.long), [number, results]].slice(-5));
       await this.#remember({ long });
       const failed = results.filter(({ ok }) => !ok);
-      this.#log.line(failed.length === 0 ? 'The longer tests passed' : `A longer test failed: ${failed.map(({ name }) => name).join(', ')}`);
+      if (tests.length > 0) this.#log.line(failed.length === 0 ? 'The longer tests passed' : `A longer test failed: ${failed.map(({ name }) => name).join(', ')}`);
     } catch (error) {
       if (!signal.aborted) this.#log.line(`The longer tests could not run: ${(error as Error).message}`);
     } finally {

@@ -57,12 +57,21 @@ export class Fixtures {
   }
 
   /** Runs apps under the rules of the launcher. */
-  async run(projects: string[], dataDir: string) {
-    const root = await startTestRoot({ projects, port: 0, identity: { user: 'u', email: 'u@example.test' }, dataDir, clear: false, freshInstances: false, gracePeriod: 8000 });
+  async run(projects: string[], dataDir: string, user = 'u') {
+    const root = await startTestRoot({ projects, port: 0, identity: { user, email: `${user}@example.test` }, dataDir, clear: false, freshInstances: false, gracePeriod: 8000 });
     let closed: Promise<void> | undefined;
     const close = (): Promise<void> => closed ??= root.close();
     this.#test.after(close);
     return { origin: root.origin as string, send: root.send.bind(root), close };
+  }
+
+  /** The data of another PC, which has the same shared files, and those of the user. */
+  otherPc(dataDir: string, other = this.temporaryDir()): string {
+    for (const name of ['.shared-files', '.user-files']) if (existsSync(join(dataDir, name))) {
+      rmSync(join(other, name), { recursive: true, force: true });
+      cpSync(join(dataDir, name), join(other, name), { recursive: true });
+    }
+    return other;
   }
 
   /** The folder that an app has for its work. */

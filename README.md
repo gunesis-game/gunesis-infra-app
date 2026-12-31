@@ -77,6 +77,26 @@ People work in the folder `files` of the app. Its page shows where that is.
 
 After ten minutes without a change, the tests with `long` run. If one fails, the release stays in use, but is marked.
 
+### Versions of the files
+
+The files of an app are not in Git. The app keeps their history itself, without anything that an author has to write. Its page has a part "Versions", and a page with all of them.
+
+| Where | What is there | Who can see it |
+|---|---|---|
+| `history/` in the app's folder | Every state after a second without a change, also one that does not build. For 7 days, and at most 5 GB. | Only this PC |
+| `Versions`, shared files of the channel | Numbered versions that work | Everybody with the app |
+| `Backup`, files of the user | The newest state that is not shared | Only this user, on any PC |
+
+**A version is shared** when nothing has changed for `quietMinutes`, exactly these files have passed all tests, also those with `long`, and the apps in `uses` have shared what it was made with. Otherwise the files go to the backup, and the page says why. "Share now" does not wait for the quiet time, and "Hold back" stops sharing.
+
+**A version of a colleague** is only put in place when somebody presses "Take over". What only one of the two has changed is taken from that one. If both have changed a file, the own one stays, the other one is put in the folder `theirs`, and nothing is shared until the person presses "Done".
+
+**Going back,** with all files or with one, is an ordinary change: it is tested, and shared as a new version. An app with an empty folder that never had files gets the newest shared version by itself.
+
+**Cleaning up:** all versions of the last 7 days stay, then the last of each day for 30 days, then the last of each week for 6 months, and always those with a name. An app only removes what its own user has saved.
+
+An app needs nothing for this, but the user has to allow the launcher to keep files for them.
+
 ### Tests
 
 A test is a program that is started, ends by itself with 0, in time, and has written certain words. The app lists them in `tests`. A module can bring its own, in a file `tests.json` beside its code, with the same fields:

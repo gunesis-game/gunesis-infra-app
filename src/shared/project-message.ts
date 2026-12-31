@@ -5,7 +5,8 @@ export interface ProjectMessage {
   readonly from: string;
   /** The app that it is for, or undefined for all. */
   readonly to?: string;
-  readonly kind: 'state' | 'release' | 'command' | 'query';
+  /** `version` says that somebody has shared a version of the app `from`. Only that one may come from another user. */
+  readonly kind: 'version' | 'state' | 'release' | 'command' | 'query';
   readonly name?: string;
   readonly data?: unknown;
 }

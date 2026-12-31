@@ -1,0 +1,54 @@
+import type { Context } from '../context.ts';
+import type { UserFiles } from '../user-files.ts';
+import type { BackupState } from './backup-state.ts';
+import type { FileListChecker } from './file-list-checker.ts';
+import type { KeptFiles } from './kept-files.ts';
+
+/** Keeps the newest files of the user that are not shared yet, for the day when the PC breaks. Each one replaces the one before. */
+export class PrivateBackup {
+  readonly #files: UserFiles;
+  readonly #kept: KeptFiles;
+  readonly #checker: FileListChecker;
+  readonly #list = 'newest.json';
+
+  constructor(files: UserFiles, kept: KeptFiles, checker: FileListChecker) {
+    this.#files = files;
+    this.#kept = kept;
+    this.#checker = checker;
+  }
+
+  async read(context: Context): Promise<BackupState | undefined> {
+    const text = await this.#files.read(context, this.#list);
+    if (text === undefined) return undefined;
+    const state = JSON.parse(text) as BackupState;
+    return { ...state, files: this.#checker.check(state.files) };
+  }
+
+  /** The one before stays complete until the new one is. */
+  async save(context: Context, state: BackupState): Promise<void> {
+    const present = new Set((await this.#files.list(context)).map(({ path }) => path)), wanted = new Set(state.files.map(({ hash }) => hash));
+    for (const hash of wanted) if (!present.has(this.#path(hash))) await this.#files.save(context, this.#path(hash), this.#kept.path(hash));
+    await this.#files.write(context, this.#list, JSON.stringify(state));
+    const needed = new Set([this.#list, ...[...wanted].map((hash) => this.#path(hash))]);
+    for (const path of present) if (!needed.has(path)) await this.#files.remove(context, path);
+  }
+
+  /** Gets the files that are not on this PC. */
+  async fetch(context: Context, state: BackupState): Promise<void> {
+    for (const { path, size, hash } of state.files) {
+      if (await this.#kept.has(hash)) continue;
+      const partial = await this.#kept.partial();
+      if (!await this.#files.fetch(context, this.#path(hash), partial, size)) throw new Error(`${path} is missing in the backup`);
+      await this.#kept.take(partial, hash);
+    }
+  }
+
+  async remove(context: Context): Promise<void> {
+    await this.#files.remove(context, this.#list);
+    for (const { path } of await this.#files.list(context)) await this.#files.remove(context, path);
+  }
+
+  #path(hash: string): string {
+    return `files/${hash.slice(0, 32)}/${hash.slice(32)}`;
+  }
+}

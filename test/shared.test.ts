@@ -58,6 +58,16 @@ test('the copy of the files only gets what changed, and leaves out what a progra
   assert.equal(readFileSync(join(dir, 'mirror/deep'), 'utf8'), 'now a file');
 });
 
+test('two changes at the same instant are both noticed', async (t) => {
+  const fixtures = new Fixtures(t), dir = fixtures.temporaryDir(), tree = new FileTree();
+  for (let round = 0; round < 200; round++) {
+    const text = String(1000 + round);
+    writeFileSync(join(dir, 'a.txt'), text);
+    const [file] = await tree.describe(dir);
+    assert.equal(file!.hash, await tree.hash(join(dir, 'a.txt')), text);
+  }
+});
+
 test('packages that come in pieces are put together, once', async (t) => {
   const fixtures = new Fixtures(t), dir = fixtures.temporaryDir();
   const dependencies = { '@x/big': '1.0.0', '@x/other': '1.0.0' };

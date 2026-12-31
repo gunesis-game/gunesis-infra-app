@@ -4,6 +4,7 @@ import type { PipelineState } from './pipeline-state.ts';
 import type { PipelineStatus } from './pipeline-status.ts';
 import type { ReleaseRecord } from './release-record.ts';
 import type { StartedProgram } from './started-program.ts';
+import type { VersionOverview } from './version-overview.ts';
 
 /** Everything that the page shows. */
 export interface PageContent {
@@ -18,6 +19,7 @@ export interface PageContent {
   readonly chain: readonly { readonly app: string; readonly news: AppNews | undefined }[];
   readonly programs: readonly StartedProgram[];
   readonly warnings: readonly string[];
+  readonly versions: VersionOverview;
   /** The folder in which people work. */
   readonly files: string;
   readonly parts: readonly PagePart[];

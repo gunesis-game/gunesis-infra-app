@@ -1,33 +1,20 @@
 import type { PageButton } from './page-button.ts';
 import type { PageContent } from './page-content.ts';
 import type { PagePart } from './page-part.ts';
+import type { PageWriter } from './page-writer.ts';
+import type { VersionOverview } from './version-overview.ts';
 
 /** Makes the page, which is the same for every app. */
 export class ProjectPage {
+  readonly #writer: PageWriter;
+
+  constructor(writer: PageWriter) {
+    this.#writer = writer;
+  }
+
   /** The whole page. It fetches the content again every two seconds, unless somebody is selecting text. */
   whole(content: PageContent): string {
-    return `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>${this.#text(content.app)}</title>
-<style>
-:root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
-body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-h1 { font-size: 1.4rem; margin: 0; }
-h2 { font-size: 1rem; margin: 1.8rem 0 .4rem; }
-p { margin: .3rem 0; }
-form { display: inline; }
-button { font: inherit; padding: .2rem .8rem; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .3rem 0; padding: .6rem .8rem; border: 1px solid #8886; border-radius: .3rem; font-size: .85rem; max-height: 24rem; overflow-y: auto; }
-table { border-collapse: collapse; }
-td { padding: .15rem 1.2rem .15rem 0; vertical-align: top; }
-.status { font-size: 1.2rem; }
-.bad { color: light-dark(#b00020, #ff8a80); }
-.quiet { opacity: .7; }
-</style>
-<main>${this.content(content)}</main>
-<script>
+    return this.#writer.frame(content.app, this.content(content), `<script>
 let last = '';
 setInterval(async () => {
   if (document.hidden || String(getSelection())) return;
@@ -38,12 +25,11 @@ setInterval(async () => {
   } catch {}
 }, 2000);
 </script>
-</html>
-`;
+`);
   }
 
   /** The part that changes. */
-  content({ app, status, state, held, builds, release, chain, programs, warnings, files, parts, log }: PageContent): string {
+  content({ app, status, state, held, builds, release, chain, programs, warnings, versions, files, parts, log }: PageContent): string {
     const bad = status.kind === 'refused' || status.kind === 'problem';
     const long = release === undefined ? undefined : state.long[release.number];
     const failed = long?.filter(({ ok }) => !ok) ?? [];
@@ -56,12 +42,13 @@ setInterval(async () => {
         state.paused ? `<p class="bad">Automatic builds are paused.${held ? ' A change is waiting.' : ''} ${this.#button('resume', 'Go on')}</p>` : `<p>${this.#button('pause', 'Pause automatic builds')}</p>`,
         '<h2>Release in use</h2>',
         ...release === undefined ? ['<p>None yet</p>'] : [
-          `<p>${this.#text(release.number)}, made ${this.#text(this.#time(release.madeAt))}</p>`,
+          `<p>${this.#text(release.number)}, made ${this.#text(this.#writer.time(release.madeAt))}</p>`,
           ...Object.entries(release.from).map(([name, number]) => `<p class="quiet">Made from ${this.#text(name)} ${this.#text(number)}</p>`),
-          long === undefined ? '<p class="quiet">The longer tests have not run yet</p>' : failed.length === 0 ? '<p class="quiet">The longer tests passed</p>' : '<p class="bad">A longer test failed. This release is not for others.</p>',
+          long === undefined ? '<p class="quiet">The longer tests have not run yet</p>' : long.length === 0 ? '<p class="quiet">There are no longer tests</p>' : failed.length === 0 ? '<p class="quiet">The longer tests passed</p>' : '<p class="bad">A longer test failed. This release is not for others.</p>',
           ...failed.map(({ name, why }) => `<pre>${this.#text(`${name}: ${why}`)}</pre>`),
         ],
       ] : [],
+      this.#versions(versions),
       ...programs.length === 0 ? [] : ['<h2>Running programs</h2>', '<p class="quiet">An update of this app waits until they have ended.</p>', ...programs.map(({ id, name, since }) => `<p>${this.#text(name)}, since ${this.#text(since.toTimeString().slice(0, 8))} ${this.#button(`end?id=${id}`, 'End')}</p>`)],
       ...parts.map((part) => this.#part(part)),
       '<h2>All apps</h2>',
@@ -77,16 +64,28 @@ setInterval(async () => {
     return [`<h2>${this.#text(title)}</h2>`, ...lines.map((line) => `<p>${this.#text(line)}</p>`), `<p>${buttons.map(({ label, command }: PageButton) => this.#button(`do?name=${encodeURIComponent(command)}`, label)).join(' ')}</p>`].join('\n');
   }
 
-  #button(action: string, label: string): string {
-    return `<form method="post" action="${this.#text(action)}"><button>${this.#text(label)}</button></form>`;
+  #versions({ newest, line, problem, open, state, newer, backup, beside }: VersionOverview): string {
+    return [
+      '<h2>Versions</h2>',
+      `<p>${newest === undefined ? 'Nothing is shared with the team yet' : this.#text(`Version ${newest.number}${newest.name ? `, "${newest.name}"` : ''}, shared ${this.#writer.time(newest.at)} by ${newest.by.email}`)}</p>`,
+      ...problem === undefined ? [] : [`<p class="bad">${this.#text(problem)}</p>`],
+      `<p${open ? '' : ' class="quiet"'}>${this.#text(line)}</p>`,
+      ...backup === undefined ? [] : [`<p class="bad">You have a backup from another PC, made ${this.#text(this.#writer.time(backup))}. Nothing is backed up here until you decide. ${this.#button('backup-use', 'Use it here')} ${this.#button('backup-leave', 'Do not use it')}</p>`],
+      ...newer === undefined ? [] : [`<p>${this.#text(`${newer.entry.by.email} has shared version ${newer.entry.number}. It changes ${newer.changes.length === 1 ? '1 file' : `${newer.changes.length} files`}: ${newer.changes.slice(0, 10).join(', ')}${newer.changes.length > 10 ? ' and others' : ''}`)} ${state.conflicts.length > 0 ? '' : this.#button(`take?number=${newer.entry.number}`, 'Take over')}</p>`],
+      ...state.conflicts.length === 0 ? [] : [
+        `<p class="bad">Changed by you and by a colleague. Yours are in use, and theirs are in ${this.#text(beside)}. Bring them together, and then press "Done".</p>`,
+        ...state.conflicts.map(({ path, hash }) => `<p>${this.#text(path)} ${this.#button(`theirs?path=${encodeURIComponent(path)}`, hash === null ? 'Remove it, as they did' : 'Use theirs')}</p>`),
+        `<p>${this.#button('solved', 'Done')}</p>`,
+      ],
+      `<p>${open && !state.held ? `${this.#button('share', 'Share now')} ` : ''}${state.held ? this.#button('release-hold', 'Share again by itself') : this.#button('hold', 'Hold back')} <a href="versions">All versions</a></p>`,
+    ].join('\n');
   }
 
-  #time(text: string): string {
-    const date = new Date(text);
-    return Number.isNaN(date.getTime()) ? text : `${date.toDateString()}, ${date.toTimeString().slice(0, 5)}`;
+  #button(action: string, label: string): string {
+    return this.#writer.button(action, label);
   }
 
   #text(text: string): string {
-    return String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    return this.#writer.text(text);
   }
 }

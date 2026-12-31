@@ -5,17 +5,19 @@ import type { Mount } from '../../config/mount.ts';
 import type { StopContext } from '../../config/stop-context.ts';
 import { OwnApp } from '../own-app.ts';
 import type { Programs } from '../programs.ts';
+import type { Backup } from './backup.ts';
 import type { Incoming } from './incoming.ts';
 import type { Messages } from './messages.ts';
 import type { Releases } from './releases.ts';
+import type { Versions } from './versions.ts';
 import type { Work } from './work.ts';
 
 /** What the launcher creates. The shared code does the work, and the app's own class says what is different. */
 export class App implements GroupChannel<'gunesis'> {
   readonly #runner: ProjectRunner;
 
-  constructor(mount: Mount, incoming: Incoming, messages: Messages, work: Work, releases: Releases, _programs: Programs) {
-    this.#runner = new ProjectRunner(new OwnApp(), mount, incoming, messages, work, releases);
+  constructor(mount: Mount, incoming: Incoming, messages: Messages, work: Work, releases: Releases, versions: Versions, backup: Backup, _programs: Programs) {
+    this.#runner = new ProjectRunner(new OwnApp(), mount, incoming, messages, work, releases, versions, backup);
   }
 
   handle(context: Context): Promise<Response> {

@@ -17,7 +17,8 @@ test('an app works with the limits that the launcher sets', async (t) => {
 import { App } from ${JSON.stringify(pathToFileURL(join(dir, 'src/gunesis/app.ts')).href)};
 import { writeFile } from 'node:fs/promises';
 const work = ${JSON.stringify(work)}, identity = { user: 'u', email: 'u@example.test' };
-const app = new App({ get pathUrl() { return new URL('http://localhost/'); } }, { consume: async () => undefined }, { produce: async () => undefined }, { path: work }, {}, {});
+const nothing = { list: async () => [], read: async () => undefined };
+const app = new App({ get pathUrl() { return new URL('http://localhost/'); } }, { consume: async () => undefined }, { produce: async () => undefined }, { path: work }, {}, nothing, nothing, {});
 const open = async () => (await app.handle({ request: new Request('http://localhost/'), identity })).text();
 const until = async (right) => { for (let left = 100; left > 0; left--) { const text = await open(); if (right(text)) return text; await new Promise((resolve) => setTimeout(resolve, 100)); } throw new Error(await open()); };
 const first = /<p>([0-9a-f]{16}), made/.exec(await until((text) => text.includes(', made')))[1];

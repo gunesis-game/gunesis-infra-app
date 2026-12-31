@@ -13,8 +13,9 @@ export class Samples {
   }
 
   /** Gives a text, and fails to build if it says so. */
-  core(): Promise<string> {
+  core(quietMinutes = 10, slow = false): Promise<string> {
     return this.#app('sample-core', `
+  readonly quietMinutes = ${quietMinutes};
   readonly gives = ['public/'];
 
   async build(place: BuildPlace): Promise<void> {
@@ -23,7 +24,7 @@ export class Samples {
     await mkdir(join(place.candidate, 'public'));
     await writeFile(join(place.candidate, 'public', 'core.txt'), text);
     await writeFile(join(place.candidate, 'secret.txt'), text);
-  }
+${slow ? "    await copyFile(process.execPath, join(place.candidate, 'wait.exe'));\n" : ''}  }
 
   async answer({ name, input }: AppRequest): Promise<unknown> {
     if (name !== 'double') throw new Error('it does not know that');

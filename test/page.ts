@@ -11,7 +11,7 @@ export class Page {
   }
 
   /** Presses a button, and returns the status of the answer. */
-  async press(path: string, headers: Record<string, string> = {}): Promise<number> {
-    return (await fetch(`${this.#address}/${path}`, { method: 'POST', redirect: 'manual', headers })).status;
+  async press(path: string, headers: Record<string, string> = {}, body?: string): Promise<number> {
+    return (await fetch(`${this.#address}/${path}`, { method: 'POST', redirect: 'manual', headers, body: body ?? null })).status;
   }
 }

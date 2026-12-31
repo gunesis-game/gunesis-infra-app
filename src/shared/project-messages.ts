@@ -37,6 +37,8 @@ export class ProjectMessages {
     if (state === undefined) return undefined;
     const message: ProjectMessage | null = JSON.parse(typeof state === 'string' ? state : new TextDecoder().decode(state));
     if (typeof message?.from !== 'string' || typeof message.form !== 'number') throw new Error('not a message of the project');
+    // It only makes the app look at what is shared, so it does not matter who sent it.
+    if (message.kind === 'version' && message.from === this.#name) return message;
     if (message.from === this.#name || (message.to !== undefined && message.to !== this.#name)) throw this.#nothing('not for this app');
     if (!await this.#contexts.accepts(context)) throw this.#nothing('not from the user at this PC');
     this.#compare(message.from, message.form);
@@ -59,6 +61,11 @@ export class ProjectMessages {
   /** Tells all apps something. Nobody has to be there. */
   async tell(context: Context | StopContext, data: unknown): Promise<void> {
     await this.#send(context, { kind: 'state', data }).catch(() => undefined);
+  }
+
+  /** Tells the app of the same name on the PCs of the others that there is a new version. */
+  async tellVersion(context: Context): Promise<void> {
+    await this.#send(context, { kind: 'version' }).catch(() => undefined);
   }
 
   /** Asks one app. Returns undefined if it is not open, and throws an error if it refuses. */

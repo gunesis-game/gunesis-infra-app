@@ -11,7 +11,9 @@ import type { ReleasedFile } from './released-file.ts';
  */
 export class FileTree {
   /** The hash of each file that was read, with the size and time that it had then. */
-  readonly #known = new Map<string, { size: number; time: number; hash: string }>();
+  readonly #known = new Map<string, { size: number; time: number; changed: number; hash: string }>();
+  /** Two changes this close together can have the same time, in milliseconds. */
+  readonly #close = 2000;
 
   /** The paths of all files, with forward slashes and in a fixed order. Links are left out, and a missing folder is empty. */
   async list(folder: string, ignored: readonly string[] = [], below = ''): Promise<string[]> {
@@ -71,13 +73,14 @@ export class FileTree {
   }
 
   async #describe(path: string): Promise<{ size: number; hash: string }> {
-    const { size, mtimeMs: time } = await stat(path);
+    const began = Date.now(), { size, mtimeMs: time, ctimeMs: changed } = await stat(path);
     const known = this.#known.get(path);
-    if (known?.size === size && known.time === time) return { size, hash: known.hash };
+    if (known?.size === size && known.time === time && known.changed === changed) return { size, hash: known.hash };
     const hash = await this.hash(path);
-    // Only remembered if it did not change meanwhile.
+    // Only remembered if it did not change meanwhile or just before. Otherwise the next change could look the same.
     const after = await stat(path);
-    if (after.size === size && after.mtimeMs === time) this.#known.set(path, { size, time, hash });
+    if (after.size === size && after.mtimeMs === time && after.ctimeMs === changed && Math.max(time, changed) < began - this.#close) this.#known.set(path, { size, time, changed, hash });
+    else this.#known.delete(path);
     return { size, hash };
   }
 }
