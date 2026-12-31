@@ -48,7 +48,7 @@ test('a tool becomes packages below the limit, which an app can put together aga
   const { maker, folder, work } = await sample(new Fixtures(t));
   await maker.make();
   assert.ok(readdirSync(join(folder, 'packages')).length >= 4);
-  assert.deepEqual(await new FileTree().list(join(work, 'gunesis-game-sample')), ['inner/LICENSE', 'inner/NOTICE', 'inner/bin/tool.exe', 'inner/large.bin']);
+  assert.deepEqual(await new FileTree().list(join(work, 'sample')), ['inner/LICENSE', 'inner/NOTICE', 'inner/bin/tool.exe', 'inner/large.bin']);
   assert.ok(existsSync(join(folder, 'made.json')));
 
   // What was changed after the checks is not published.

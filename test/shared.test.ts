@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { FileMirror } from '../src/shared/file-mirror.ts';
@@ -84,11 +84,13 @@ test('packages that come in pieces are put together, once', async (t) => {
     'node_modules/@x/big/node_modules/@x/big-1/src/lib/file.bin.part1of2': 'one,', 'node_modules/@x/big/node_modules/@x/big-1/src/a.txt': 'a',
     'node_modules/@x/big/node_modules/@x/big-2/src/lib/file.bin.part2of2': 'two', 'node_modules/@x/other/src/c.txt': 'c',
   });
-  mkdirSync(join(dir, 'packages'));
+  // Left by an earlier version: one tool under a longer name.
+  fixtures.write(dir, { 'packages/x-big/a.txt': 'old', 'packages.json': JSON.stringify({ 'x-big': 'old' }) });
   const packages = new PackageFolders(join(dir, 'package.json'), join(dir, 'packages'), new FileTree(), new JsonFile(join(dir, 'packages.json'), {}));
   const folder = await packages.joined('@x/big');
   assert.equal(readFileSync(join(folder, 'lib/file.bin'), 'utf8'), 'one,two');
   assert.deepEqual(await new FileTree().list(folder), ['a.txt', 'lib/file.bin']);
+  assert.deepEqual([folder, readdirSync(join(dir, 'packages')), Object.keys(JSON.parse(fixtures.read(dir, 'packages.json')))], [join(dir, 'packages/big'), ['big'], ['big']]);
   writeFileSync(join(folder, 'mark'), '');
   assert.equal(await packages.joined('@x/big'), folder);
   assert.ok(existsSync(join(folder, 'mark')));
