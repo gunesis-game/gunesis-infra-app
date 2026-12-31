@@ -14,7 +14,7 @@
   "leaveOut": [
     "(?:^|/)\\.git",
     "^doc/translations/",
-    "^modules/mono/",
+    "^modules/mono/[^/]+/",
     "^platform/android/java/",
     "^platform/web/package-lock\\.json$"
   ],
