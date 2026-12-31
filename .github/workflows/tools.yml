@@ -8,7 +8,7 @@ on:
       tool:
         description: Which tool
         type: choice
-        options: [gcc, python]
+        options: [gcc, python, godot]
       publish:
         description: Publish it
         type: boolean
@@ -24,7 +24,7 @@ jobs:
   tool:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     permissions:
       contents: write
       packages: write

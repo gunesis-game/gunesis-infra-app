@@ -14,7 +14,9 @@ export interface ToolRecipe {
   readonly leaveOut: readonly string[];
   /** Texts that the downloads lack, by their path in the tool. */
   readonly adds: Readonly<Record<string, string>>;
-  /** Folders of the tool that are on the path while it is checked. */
+  /** Other tools that the checks need, such as a compiler. They are in the devDependencies here, in the version for all apps. */
+  readonly with?: readonly string[];
+  /** Folders of the tool, or of one in `with`, that are on the path while it is checked. */
   readonly paths: readonly string[];
   /** Texts for the checks, by their path in `{scratch}`. */
   readonly samples: Readonly<Record<string, string>>;

@@ -1,0 +1,41 @@
+{
+  "title": "The source of Godot 4.8",
+  "version": "4.8.0-1",
+  "license": "MIT",
+  "homepage": "https://godotengine.org",
+  "downloads": [
+    {
+      "url": "https://github.com/godotengine/godot/releases/download/4.8-stable/godot-4.8-stable.tar.xz",
+      "sha256": "c2686fa37cee39830d25424722d9d17a2c942e062efab5792cc0faeae43303d4",
+      "take": "godot-4.8-stable/",
+      "into": ""
+    }
+  ],
+  "leaveOut": [
+    "(?:^|/)\\.git",
+    "^doc/translations/",
+    "^modules/mono/",
+    "^platform/android/java/",
+    "^platform/web/package-lock\\.json$"
+  ],
+  "adds": {},
+  "with": ["gcc", "python"],
+  "paths": ["{gcc}/ucrt64/bin"],
+  "samples": {},
+  "checks": [
+    {
+      "program": "{python}/python.exe",
+      "options": [
+        "-m", "SCons", "-C", "{tool}", "-j{processors}", "platform=windows", "arch=x86_64", "use_mingw=yes", "target=template_debug",
+        "d3d12=no", "angle=no", "accesskit=no", "scu_build=yes", "progress=no"
+      ],
+      "says": "done building targets"
+    },
+    {
+      "program": "{tool}/bin/godot.windows.template_debug.x86_64.exe",
+      "options": ["--headless", "--version"],
+      "says": "4.8.stable"
+    }
+  ],
+  "sources": []
+}

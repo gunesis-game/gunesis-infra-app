@@ -195,7 +195,7 @@ The workflow "Publish" tests and publishes the version in `package.json`, when s
 pnpm run tools make gcc
 ```
 
-This makes the packages in `out/gcc/packages`. Then it installs them as in an app, puts them together, compares every file, and runs the checks with nothing else within reach. The workflow "Tools" does the same, and publishes them if that was chosen when it was started. For a tool whose licence asks for it, it first offers the source, as a release of this repo. If publishing stops halfway, start it again.
+This makes the packages in `out/gcc/packages`. Then it installs them as in an app, puts them together, compares every file, and runs the checks with nothing else within reach. The workflow "Tools" does the same, and publishes them if that was chosen when it was started. For a tool whose licence asks for it, it first offers the source, as a release of this repo. The one for `godot` builds Godot in full with the packages of the compiler and Python, so it takes long. If publishing stops halfway, start it again.
 
 For a new version, change the addresses, the hashes and `version`. Check the signature of each file once before writing down its hash. MSYS2 moves files between its packages and removes old ones, so look at what each package depends on.
 
@@ -205,7 +205,7 @@ A release with a source has to stay for as long as its packages can be downloade
 
 - The history of the app's files: keeping, sharing and going back to versions
 - Comparing the descriptions of stored events with those of the last version
-- The packages with the source of Godot and with Blender, which belong in the repos of their apps
+- The packages with Blender
 - Making all apps use the same version of the compiler
 - Tests that need a running manager and shards
 - Two versions of a large source side by side while one is upgraded

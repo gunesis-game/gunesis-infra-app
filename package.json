@@ -26,6 +26,7 @@
   "packageManager": "pnpm@12.27.0",
   "devDependencies": {
     "@gunesis-game/gcc": "16.2.0-1",
-    "@gunesis-game/pnpm-plugin-cf-infra": "0.14.1"
+    "@gunesis-game/pnpm-plugin-cf-infra": "0.14.1",
+    "@gunesis-game/python": "3.13.17-1"
   }
 }

@@ -56,6 +56,19 @@ test('a tool becomes packages below the limit, which an app can put together aga
   await assert.rejects(maker.publish(), /not made and checked/);
 });
 
+test('the checks can use another tool, which was installed with this package', async (t) => {
+  const fixtures = new Fixtures(t);
+  const { maker, folder } = await sample(fixtures, { with: ['other'], paths: ['{other}/bin'], checks: [{ program: '{other}/bin/where.exe', options: ['where.exe'], says: 'other' }, { program: '{other}/bin/where.exe', options: ['/r', '{tool}', 'LICENSE'], says: 'LICENSE' }] });
+  const modules = join(folder, '../node_modules/@gunesis-game');
+  fixtures.write(modules, {
+    'other/package.json': JSON.stringify({ name: '@gunesis-game/other', dependencies: { '@gunesis-game/other-1': '1.0.0' } }),
+    'other-1/package.json': JSON.stringify({ name: '@gunesis-game/other-1' }), 'other-1/src/NOTICE': '',
+  });
+  mkdirSync(join(modules, 'other-1/src/bin'));
+  cpSync(join(windows, 'System32/where.exe'), join(modules, 'other-1/src/bin/where.exe'));
+  await maker.make();
+});
+
 test('a download that is not the expected file is refused', async (t) => {
   const { maker, folder } = await sample(new Fixtures(t), { sources: [{ url: 'data:text/plain,other', sha256: '0'.repeat(64) }] });
   await assert.rejects(maker.make(), /is not the file that the recipe means/);
