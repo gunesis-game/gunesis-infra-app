@@ -123,6 +123,7 @@ For a new version of a tool: change its file in [`tools/`](tools), let the workf
 |---|---|---|
 | GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
 | Python 3.13.17 | `join(await place.joined('@gunesis-game/python'), 'python.exe')` | With SCons and zstandard, for Godot's build |
+| The source of Godot 4.8 | `await place.joined('@gunesis-game/godot')` | Without most of its C# module, the translated documentation and the Java files for Android |
 
 The compiler needs `TEMP`, and its own `bin` folder in `PATH`; `CppCompiler` takes care of that. SCons needs `PROCESSOR_ARCHITECTURE`.
 
