@@ -21,7 +21,7 @@ test('a change becomes a release, a mistake is refused, and going back builds no
   const { origin, close } = await fixtures.run([await new Samples(fixtures).core()], data), page = new Page(origin, 'sample-core');
   assert.match(await (await fetch(`${origin}/sample-core/`)).text(), /<title>sample-core<\/title>/);
   const first = (await fixtures.until(() => state(work), ({ current }) => current !== undefined)).current;
-  assert.match(await page.text(), /class="status">Ready</);
+  await fixtures.until(() => page.text(), (text) => text.includes('class="status">Ready<'), 5);
   assert.equal(readFileSync(join(work, 'releases', first, 'files/public/core.txt'), 'utf8'), 'one');
 
   fixtures.write(work, { 'files/core.txt': 'broken' });
@@ -128,9 +128,8 @@ test('a failed test refuses, and a failed longer test only marks the release', a
   fixtures.write(tool, { 'files/tool.mjs': good, 'files/part/tests.json': tests({ name: 'long one', program: 'tool.exe', options: ['{release}/tool.mjs'], says: ['something else'], seconds: 10, long: true }) });
   const { origin } = await fixtures.run([await samples.core(), await samples.tool()], data), page = new Page(origin, 'sample-tool');
   await Promise.all([page.text(), new Page(origin, 'sample-core').text()]);
-  const text = await fixtures.until(() => page.text(), (found) => found.includes('This release is not for others'));
+  const text = await fixtures.until(() => page.text(), (found) => found.includes('This release is not for others') && found.includes('class="status">Ready<'));
   assert.match(text, /long one: it did not say &quot;something else&quot;/);
-  assert.match(text, /class="status">Ready</);
   const { current } = state(tool);
 
   for (const [script, why] of [['console.log("no")', 'it did not say &quot;all right&quot;'], ['process.exit(3)', 'it ended with 3']] as const) {

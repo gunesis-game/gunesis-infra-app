@@ -282,9 +282,10 @@ export class ProjectPipeline {
       await this.#remember({ long });
       const failed = results.filter(({ ok }) => !ok);
       this.#log.line(failed.length === 0 ? 'The longer tests passed' : `A longer test failed: ${failed.map(({ name }) => name).join(', ')}`);
-      this.#show('ready', 'Ready');
     } catch (error) {
       if (!signal.aborted) this.#log.line(`The longer tests could not run: ${(error as Error).message}`);
+    } finally {
+      this.#show('ready', 'Ready');
     }
   }
 
