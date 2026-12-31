@@ -185,16 +185,107 @@ importers:
 
   .:
     devDependencies:
+      '@gunesis-game/gcc':
+        specifier: 16.2.0-1
+        version: 16.2.0-1
       '@gunesis-game/pnpm-plugin-cf-infra':
         specifier: 0.14.1
         version: 0.14.1
 
 packages:
 
+  '@gunesis-game/gcc-10@16.2.0-1':
+    resolution: {integrity: sha512-YDvMkGoCMx7gO0tZAMuUFHSaSbiHXi0hYC1/LdfSQ6tOKXKMx4tp1/J6nj1gdQVPI4YaCF+gTMpJbRMwClTguQ==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-10/16.2.0-1/3ee149c4f5854105c33bd04ee59c9fd185d6d7bc}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-1@16.2.0-1':
+    resolution: {integrity: sha512-Wln2mo9PZ19jKtX/3/TFivXVhAtUZqhBj0upDO9fwdS9X02ARBQQxgdHJw8Nruertp2diEDSczCLnhqfYGOV4Q==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-1/16.2.0-1/8f39245f023baff302c7af9943be1d3d36b91b6a}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-2@16.2.0-1':
+    resolution: {integrity: sha512-UOSmIq9IH3MdPWYMe4iEw7twa+Tpm9NYWufBEVRbzysaA1wvCkk3ucN3ccIyzW2++txHw5eJYFikson987xpbw==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-2/16.2.0-1/bce0799401892653f97c8e5992c97a809c7f2d3b}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-3@16.2.0-1':
+    resolution: {integrity: sha512-vD8dP5kQWuPn/2KuLeowr/3CeiMeLoNGDC/PBkx1HylwQ6Xvh3fPm2a3xUEWy7pO9zKmIUmTZFq64jg18xu0Rg==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-3/16.2.0-1/97948b4ad39c02b5c21aeebc215ab9148178cb96}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-4@16.2.0-1':
+    resolution: {integrity: sha512-p2OJu3lFtqiOz5BoJGEpTvHSmCPETN7DS/KsGJ5bO8eK2SbtUMFL+ie6bpnzemZDdfu0mD1qY/JiPZ6pudkzGg==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-4/16.2.0-1/c60735ca3d38b85522cb32b1ec0b8f280a1c84f5}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-5@16.2.0-1':
+    resolution: {integrity: sha512-PzGxNdo8/U7Asbx+BUhzX0kefCB33vM3dCEPl7yrbj7jZi9Pt0nG+9Y6TlIvCyEGn3zBUMgvTy2jPoTgiTSNLQ==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-5/16.2.0-1/54abd9140689a9aa6cffaf1071b49700ebb051e3}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-6@16.2.0-1':
+    resolution: {integrity: sha512-GfwQgXPriYA7S6PZJncojtHcmqcKwacwMnuHpyGDXTCeXJuiIVuMHWyEao3o+DTlK1gARxZrsnQjx2epCgqOKw==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-6/16.2.0-1/619509d145023e68cce8bca0b14dffa9ea2110c1}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-7@16.2.0-1':
+    resolution: {integrity: sha512-5Apuj9uPSV//B/puRATRiXMKbQcCnyBina5efp4hnBwUZ1czujbfjyr/bLZPe8Q2uVh88de6905qoLXCrQiu1Q==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-7/16.2.0-1/0999ec3ddce73702ef671c9ad57d1735697516b4}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-8@16.2.0-1':
+    resolution: {integrity: sha512-8E/ca355z98eMoWlEVXopHhpuJ59KV3xjvI6YvYSJcji6JUG0xhMSFTIIhK5yp8NhzdRcMeMXqRPf4lnrHWufw==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-8/16.2.0-1/95493cc327afa4eb4ccb64f12eb2f5a30b21c1de}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc-9@16.2.0-1':
+    resolution: {integrity: sha512-0/UeONyDgbKeOhWjnVuvToLrrB5KjqrI3dnE5UDr7JyRVzM2GAPvODxEVrnUL5LzYUWkynrldvD6ShWYyIvytg==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc-9/16.2.0-1/4e47f41676043bcf7becfa517e3835163512cc66}
+    cpu: [x64]
+    os: [win32]
+
+  '@gunesis-game/gcc@16.2.0-1':
+    resolution: {integrity: sha512-i8MrMR15meuAeP0rivopzGIHgFivf7llktL4YarSteOOWLsxXWQU8fL4un8QlxJ/tk0Xf1I8tqrtXap0GS19yA==, tarball: https://npm.pkg.github.com/download/@gunesis-game/gcc/16.2.0-1/c02369e93b63734e69cf1e207cc813bf660d92eb}
+    cpu: [x64]
+    os: [win32]
+
   '@gunesis-game/pnpm-plugin-cf-infra@0.14.1':
     resolution: {integrity: sha512-skdEMziaz9LLa76uyb/Sa07+eCBSJaSOt2RueEm5586XGreARqT+ThSuzcWXJFmk2LomflraH4pam4yUdPodeA==, tarball: https://npm.pkg.github.com/download/@gunesis-game/pnpm-plugin-cf-infra/0.14.1/c1da5a47ff9e2a68052b5004575e9fa152708367}
     engines: {node: '>=26 <27', pnpm: '>=12 <13'}
 
 snapshots:
+
+  '@gunesis-game/gcc-10@16.2.0-1': {}
+
+  '@gunesis-game/gcc-1@16.2.0-1': {}
+
+  '@gunesis-game/gcc-2@16.2.0-1': {}
+
+  '@gunesis-game/gcc-3@16.2.0-1': {}
+
+  '@gunesis-game/gcc-4@16.2.0-1': {}
+
+  '@gunesis-game/gcc-5@16.2.0-1': {}
+
+  '@gunesis-game/gcc-6@16.2.0-1': {}
+
+  '@gunesis-game/gcc-7@16.2.0-1': {}
+
+  '@gunesis-game/gcc-8@16.2.0-1': {}
+
+  '@gunesis-game/gcc-9@16.2.0-1': {}
+
+  '@gunesis-game/gcc@16.2.0-1':
+    dependencies:
+      '@gunesis-game/gcc-1': 16.2.0-1
+      '@gunesis-game/gcc-10': 16.2.0-1
+      '@gunesis-game/gcc-2': 16.2.0-1
+      '@gunesis-game/gcc-3': 16.2.0-1
+      '@gunesis-game/gcc-4': 16.2.0-1
+      '@gunesis-game/gcc-5': 16.2.0-1
+      '@gunesis-game/gcc-6': 16.2.0-1
+      '@gunesis-game/gcc-7': 16.2.0-1
+      '@gunesis-game/gcc-8': 16.2.0-1
+      '@gunesis-game/gcc-9': 16.2.0-1
 
   '@gunesis-game/pnpm-plugin-cf-infra@0.14.1': {}

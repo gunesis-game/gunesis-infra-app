@@ -124,7 +124,30 @@ For a new version of a tool: change its file in [`tools/`](tools), let the workf
 | GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
 | Python 3.13.17 | `join(await place.joined('@gunesis-game/python'), 'python.exe')` | With SCons and zstandard, for Godot's build |
 
-The compiler needs `TEMP`, and its own `bin` folder in `PATH`. SCons needs `PROCESSOR_ARCHITECTURE`.
+The compiler needs `TEMP`, and its own `bin` folder in `PATH`; `CppCompiler` takes care of that. SCons needs `PROCESSOR_ARCHITECTURE`.
+
+### C++ programs
+
+`CppCompiler` makes programs from C++ files. It compiles only what a change can reach, several files at a time, with warnings as mistakes, and says everything that is wrong at once.
+
+```ts
+readonly #compiler = new CppCompiler(new FileTree());
+
+async build(place: BuildPlace): Promise<void> {
+  await this.#compiler.build(place, [
+    { name: 'server.exe', sources: ['server/main.cpp', 'shared/adding.cpp'], libraries: ['ws2_32'] },
+    { name: 'tests.exe', sources: ['tests/main.cpp', 'shared/adding.cpp'] },
+  ], [place.files, place.release('sample-core')]);
+}
+```
+
+- Call it once for each build, with all programs. What several of them use is compiled once.
+- The last list says where the C++ files are. Sources are named, and headers included, by their path in one of these folders.
+- The app has to name the compiler's programs in `src/programs.ts`, and those that it makes.
+
+### Shared code, and what only one app needs
+
+Code that more than one app needs belongs in this package, and is written to `config/gunesis/` in every repo. A newer version replaces it. What only one app needs is a class in the app's own `src/`, which gets or creates the shared class and uses it. **No version of this package ever changes such a file.** So do not change shared code in an app to add something; pnpm refuses that.
 
 ## What it writes into a repo
 
@@ -154,6 +177,8 @@ pnpm install
 pnpm run test
 pnpm run build
 ```
+
+The compiler is one of its `devDependencies`, only to test `CppCompiler` with it. It has to be the version in `template/tools.json`.
 
 - `src/configure/` runs in pnpm, and sets up a repo.
 - `src/contract/` and `src/shared/` are written to `config/gunesis/` in the repos. They import cf-infra-app's contract from `../`, where it is in a repo.

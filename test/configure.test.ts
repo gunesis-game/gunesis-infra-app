@@ -83,6 +83,21 @@ test('restores a shared file that was deleted', async (t) => {
   assert.ok(existsSync(join(dir, 'config/gunesis/project-app.ts')));
 });
 
+test('a newer version replaces the shared code, and leaves what the app adds to it', async (t) => {
+  const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo()), next = fixtures.nextVersion();
+  const own = {
+    'src/own-app.ts': `import { CppCompiler } from '../config/gunesis/cpp-compiler.ts';\nimport { FileTree } from '../config/gunesis/file-tree.ts';\nimport type { ProjectApp } from '../config/gunesis/project-app.ts';\nimport { OwnFiles } from './own-files.ts';\n\nexport class OwnApp implements ProjectApp {\n  readonly #compiler = new CppCompiler(new FileTree());\n  readonly #files = new OwnFiles();\n}\n`,
+    'src/own-files.ts': '/** Only this app has it. */\nexport class OwnFiles {}\n',
+    'test/own.test.ts': '// mine\n',
+  };
+  fixtures.write(dir, own);
+  fixtures.write(next, { 'src/shared/cpp-compiler.ts': `${fixtures.read(next, 'src/shared/cpp-compiler.ts')}// newer\n` });
+  await fixtures.configure(dir, next);
+  assert.match(fixtures.read(dir, 'config/gunesis/cpp-compiler.ts'), /\/\/ newer\n$/);
+  for (const [name, text] of Object.entries(own)) assert.equal(fixtures.read(dir, name), text);
+  assert.deepEqual(check(dir), []);
+});
+
 test('a newer version cleans up after an older one', async (t) => {
   const fixtures = new Fixtures(t), dir = await fixtures.configure(fixtures.repo());
   await fixtures.configure(dir, fixtures.nextVersion());
