@@ -26,7 +26,7 @@ export class ManagedFiles {
     for (const [from, to] of this.#folders) {
       for (const name of this.#files.list(join(this.#packageDir, from))) {
         const text = this.#files.read(join(this.#packageDir, from, name));
-        const mark = name.endsWith('.yml') ? '#' : '//';
+        const mark = /\.(?:yml|py)$/.test(name) ? '#' : '//';
         texts.set(`${to}/${name}`, `${mark} ${this.#notice}\n${this.#fill(text, project)}`);
       }
     }

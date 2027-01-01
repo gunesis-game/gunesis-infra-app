@@ -1,6 +1,6 @@
 {
   "name": "@gunesis-game/pnpm-plugin-gunesis-infra",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Configures the repository of a project app: contains cf-infra-app, and adds what the project's apps share",
   "license": "MIT",

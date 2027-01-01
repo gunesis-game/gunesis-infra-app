@@ -77,6 +77,8 @@ People work in the folder `files` of the app. Its page shows where that is.
 
 After ten minutes without a change, the tests with `long` run. If one fails, the release stays in use, but is marked.
 
+**If only some of the files are for a release,** the app names them in `builds`, such as `['modules/', 'samples/']`. The build and the tests only see these. A change in any other file, such as what people make with a program, builds nothing and needs no test. It is kept and shared like the rest.
+
 ### Versions of the files
 
 The files of an app are not in Git. The app keeps their history itself, without anything that an author has to write. Its page has a part "Versions", and a page with all of them.
@@ -95,7 +97,7 @@ The files of an app are not in Git. The app keeps their history itself, without 
 
 **Cleaning up:** all versions of the last 7 days stay, then the last of each day for 30 days, then the last of each week for 6 months, and always those with a name. An app only removes what its own user has saved.
 
-Four files travel at the same time, because most of the time that a small one needs is waiting for an answer.
+Four files travel at the same time, because most of the time that a small one needs is waiting for an answer. The same holds for the files of a release that other apps get.
 
 An app needs nothing for this, but the user has to allow the launcher to keep files for them.
 
@@ -115,11 +117,13 @@ Every program is started directly, and has an open line to the app, its standard
 
 `place.start` starts one that stays open. What it writes comes to `hear`, line by line, and `send` gives it a line. So the app can talk with it, and nothing needs a port. On Windows, a program should look whether a line is there before it reads, because waiting for one can hold up the start of other programs.
 
+### An app that uses its own release
+
+`released` is called once after the start if there is a release, and again for each new one, such as to start a program again that runs all day. `place.release()` is its folder, and `place.joined` the one of a tool. While a new candidate is built or refused, the last release stays there. Libraries that a running program has loaded cannot be replaced on Windows, so start it with a copy.
+
 ### An app that builds nothing
 
-Without `build` an app has no releases, such as one that only opens a program for people. It still keeps and shares its files. `refreshed` is called once after the start, and again for each new release of an app in `uses`. There, `place.used('sample-core')` is the folder of that release, and `place.joined` the one of a tool. Libraries that a running program has loaded cannot be replaced on Windows, so start it with a copy.
-
-**Single files go from one app to another without a release.** An app with `changed` hears of each change in its files. There it can `place.give(files)`, which lets other apps take these files, and tell one of them the list with `place.command`. That app calls `place.take('sample-core', files, 'folder')`, and the folder in its own files then has exactly these. They are checked before they are put in place, and only what is different is copied. Name that folder in `ignores`, so that nothing is built, kept or shared because of it. An app that was not open misses the command, so it has to ask with `place.query` in its own `changed`, which is also called once after the start.
+Without `build` an app has no releases, such as one that only opens a program for people. It still keeps and shares its files.
 
 ### The tools, such as the compiler and Python
 
@@ -160,6 +164,37 @@ async build(place: BuildPlace): Promise<void> {
 
 The programs of a tool are named by where `place.joined` puts it: `folder:Work/packages/`, the name of the tool without its scope, and the path in it, such as `folder:Work/packages/gcc/ucrt64/bin/g++.exe`.
 
+### Godot, and the add-on for Blender
+
+Two classes make them, for every app that has C++ modules. Both get a list of folders, and look in all of them as if they were one. So modules can come from the app's own files and from the releases of other apps. Two folders may only have the same file if it is the same in both.
+
+```ts
+readonly #tree = new FileTree();
+readonly #sources = new SourceFolders(this.#tree);
+readonly #blender = new BlenderBuilder(this.#sources, new CppCompiler(this.#tree), 'add-on', 'sample/rules.dll', 'rule_tests.exe');
+readonly #godot = new GodotBuilder(this.#tree, this.#sources);
+
+async build(place: BuildPlace): Promise<void> {
+  const folders = [place.files, place.release('sample-core')];
+  await this.#blender.build(place, folders);
+  await this.#godot.build(place, folders, [{ name: 'sample.exe', target: 'template_debug', options: [], locked: false }]);
+}
+```
+
+| In one of the folders | What it is |
+|---|---|
+| `modules/<name>/` | A C++ module, as in Godot's documentation |
+| `modules/<name>/rules/` | The part of a module without anything of Godot. `add_rules.h` has the function `add_<name>_rules`. |
+| `core/` | Code that the modules share with other programs |
+| `blender/add-on/` and `blender/adapter/` | The add-on for Blender, and the C++ code that lets it ask the rules |
+| `tests/` | C++ code that tests the rules |
+
+- **`BlenderBuilder` takes seconds,** so call it first. It makes the add-on, with a library that has the rules of all modules, and a program with the tests. It writes `modules/every_module.h` for them, with the function `add_every_module`.
+- **`GodotBuilder` takes minutes the first time,** and later only makes what a change can reach. It runs Godot's own build with `build_godot.py`, without the command prompt, and the build finishes properly when the app has to stop.
+- Beside the modules it writes `game_number.h`, with a number that is calculated from the code of the core and of all modules. Programs with the same code have the same one.
+- A program with `locked: true` opens only an encrypted package. The key is made up by chance on each PC and protects nothing.
+- The app has to name the programs of `gcc` and `python` in `src/programs.ts`. It gets the tools through [`template/tools.json`](template/tools.json).
+
 ### Shared code, and what only one app needs
 
 Code that more than one app needs belongs in this package, and is written to `config/gunesis/` in every repo. A newer version replaces it. What only one app needs is a class in the app's own `src/`, which gets or creates the shared class and uses it. **No version of this package ever changes such a file.** So do not change shared code in an app to add something; pnpm refuses that.
@@ -194,7 +229,7 @@ pnpm run test
 pnpm run build
 ```
 
-The compiler is one of its `devDependencies`, only to test `CppCompiler` with it. It has to be the version in `template/tools.json`.
+The compiler and Python are in its `devDependencies`, only to test the code that uses them. They have to be the versions in `template/tools.json`. Godot itself is too large for the tests, so a small program stands for it.
 
 - `src/configure/` runs in pnpm, and sets up a repo.
 - `src/contract/` and `src/shared/` are written to `config/gunesis/` in the repos. They import cf-infra-app's contract from `../`, where it is in a repo.

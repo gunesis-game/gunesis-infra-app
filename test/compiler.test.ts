@@ -58,7 +58,9 @@ test('two programs share what both use, with code from another app', async (t) =
   assert.equal(first.compiled, 4, 'the file that both use is compiled once');
   assert.deepEqual([await first.says('app.exe'), await first.says('tests.exe')], ['app 4', 'test 3']);
   for (const name of ['app.exe', 'tests.exe']) assert.ok(!first.read(name).replaceAll('\\', '/').includes(dir.replaceAll('\\', '/')), 'no folder of this PC is in the program');
-  assert.equal((await build()).compiled, 0, 'neither program throws away what the other needs');
+  const again = await build();
+  assert.equal(again.compiled, 0, 'neither program throws away what the other needs');
+  for (const name of ['app.exe', 'tests.exe']) assert.ok(again.read(name) === first.read(name), 'made from the same, it is the same file');
   // The next release of the other app has another folder.
   renameSync(join(dir, 'given-1'), join(dir, 'given-2'));
   const moved = await build([app, tests], 'given-2');

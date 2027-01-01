@@ -5,12 +5,16 @@ import { test } from 'node:test';
 import { FileHistory } from '../src/shared/file-history.ts';
 import { FileListChecker } from '../src/shared/file-list-checker.ts';
 import { FilePlacer } from '../src/shared/file-placer.ts';
+import { FileSelection } from '../src/shared/file-selection.ts';
 import { FileTree } from '../src/shared/file-tree.ts';
 import { JsonFile } from '../src/shared/json-file.ts';
 import { KeptFiles } from '../src/shared/kept-files.ts';
 import { Patience } from '../src/shared/patience.ts';
 import { PrivateBackup } from '../src/shared/private-backup.ts';
+import { ReleaseGiver } from '../src/shared/release-giver.ts';
+import { ReleaseStore } from '../src/shared/release-store.ts';
 import { Several } from '../src/shared/several.ts';
+import { UsedReleases } from '../src/shared/used-releases.ts';
 import { VersionAges } from '../src/shared/version-ages.ts';
 import { VersionStore } from '../src/shared/version-store.ts';
 import { Fixtures } from './fixtures.ts';
@@ -198,6 +202,40 @@ test('files travel four at a time, equal ones once, and nothing new is begun aft
   fixtures.write(ann.files, Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`${index}.txt`, `new ${index}`])));
   await assert.rejects(ann.share(2), /no space/);
   assert.deepEqual([now, all], [0, 4]);
+});
+
+test('the files of a release travel four at a time, and only those that are given', async (t) => {
+  const fixtures = new Fixtures(t), dir = fixtures.temporaryDir(), tree = new FileTree(), shared = new SharedFiles(), several = new Several(4), context = shared.context('ann');
+  let now = 0, most = 0, all = 0, number = '1'.repeat(16);
+  const count = <T extends (...values: any[]) => Promise<any>>(work: T) => async (...values: Parameters<T>) => {
+    all++;
+    most = Math.max(most, ++now);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return work(...values).finally(() => now--);
+  };
+  shared.save = count(shared.save.bind(shared)) as any;
+  shared.fetch = count(shared.fetch.bind(shared)) as any;
+  const store = new ReleaseStore(join(dir, 'releases'), tree), giver = new ReleaseGiver(shared as any, store, new FileSelection(['code/']), new JsonFile(join(dir, 'given.json'), { given: [] }), 5000, several);
+  const messages = { ask: async () => ({ data: await giver.offer(context, await store.find(number), () => {}) }) };
+  const used = new UsedReleases(['app'], join(dir, 'used'), tree, messages as any, shared as any, giver, several, new JsonFile(join(dir, 'used.json'), {}));
+  const release = async (files: Record<string, string>) => {
+    const made = join(dir, 'made');
+    fixtures.write(join(made, 'files'), files);
+    await store.add(made, { app: 'app', number, madeAt: '', from: {}, files: await tree.describe(join(made, 'files')) });
+    await used.refresh(context, 'app');
+    assert.deepEqual(used.waiting(), []);
+  };
+  const files = { ...Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`code/${index}.cpp`, `text ${index}`])), 'program.exe': 'large' };
+  await release(files);
+  assert.deepEqual([most, all], [4, 20]);
+  assert.deepEqual(await tree.list(used.files('app')), Object.keys(files).slice(0, -1));
+
+  // Of the next one only what is new is fetched.
+  number = '2'.repeat(16);
+  all = 0;
+  await release({ ...files, 'code/3.cpp': 'new' });
+  assert.equal(all, 11);
+  assert.equal(readFileSync(join(used.files('app'), 'code/3.cpp'), 'utf8'), 'new');
 });
 
 test('a damaged file and a dangerous list are not used', async (t) => {

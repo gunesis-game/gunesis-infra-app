@@ -48,6 +48,28 @@ test('what works is shared by itself, what does not is only backed up, and older
   assert.match(await other.text(), /Version 4, shared/);
 });
 
+test('files that no release is made from are shared without a build', async (t) => {
+  const fixtures = new Fixtures(t), data = fixtures.temporaryDir(), work = fixtures.work(data, 'sample-core');
+  fixtures.write(work, { 'files/core.txt': 'one', 'files/made/level.txt': 'a', 'files/made/tests.json': 'no tests' });
+  const { origin } = await fixtures.run([await new Samples(fixtures).core(quiet, false, "  readonly builds = ['core.txt'];\n")], data), page = new Page(origin, 'sample-core');
+  const current = (): string => JSON.parse(readFileSync(join(work, 'state.json'), 'utf8')).current;
+  await fixtures.until(() => page.text(), (text) => text.includes('Version 1, shared') && text.includes('Everything is shared'));
+  const release = current();
+  assert.deepEqual(readdirSync(join(work, 'mirror')), ['core.txt']);
+
+  fixtures.write(work, { 'files/made/level.txt': 'b' });
+  await fixtures.until(() => page.text(), (text) => text.includes('Version 2, shared') && text.includes('Everything is shared'));
+  assert.equal(current(), release);
+  assert.deepEqual(readdirSync(join(work, 'releases')), [release]);
+
+  // They still wait for the others, because a version is always everything.
+  fixtures.write(work, { 'files/made/level.txt': 'c', 'files/core.txt': 'broken' });
+  await fixtures.until(() => page.text(), (text) => /Not shared yet: these files have not passed all tests/.test(text));
+  await page.press('use?id=version-1');
+  await fixtures.until(() => page.text(), (text) => text.includes('Version 3, shared'));
+  assert.deepEqual([file(work, 'made/level.txt'), current()], ['a', release]);
+});
+
 test('states are kept and shared by a person also while builds are paused or nothing is quiet yet', async (t) => {
   const fixtures = new Fixtures(t), data = fixtures.temporaryDir(), work = fixtures.work(data, 'sample-core');
   fixtures.write(work, { 'files/core.txt': 'one' });
