@@ -13,12 +13,17 @@ export class ProjectTools {
 
   /** Returns the manifest with exactly the tools of this app, in the version that is the same for all apps. */
   apply(manifest: Record<string, unknown>, app: string): Record<string, unknown> {
-    const { versions, apps } = this.#read();
+    const { versions } = this.#read();
     const { dependencies, devDependencies, ...rest } = manifest as Record<string, Record<string, string> | undefined>;
-    const wanted = Object.fromEntries((apps[app] ?? []).map((tool) => [tool, versions[tool]]));
+    const wanted = Object.fromEntries(this.of(app).map((tool) => [tool, versions[tool]]));
     const next = this.#with(dependencies, wanted), development = this.#with(devDependencies, {});
     if (next === dependencies && development === devDependencies) return manifest;
     return { ...rest, ...(next && { dependencies: next }), ...(development && { devDependencies: development }) };
+  }
+
+  /** The tools of an app. */
+  of(app: string): readonly string[] {
+    return this.#read().apps[app] ?? [];
   }
 
   /** Also true for the pieces of a tool, which an app must not name itself. */

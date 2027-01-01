@@ -48,6 +48,19 @@ test('each app gets its tools in its dependencies, in the version for all apps',
   for (const tools of Object.values<string[]>(apps)) for (const tool of tools) assert.match(versions[tool], /^\d+\.\d+\.\d+-\d+$/);
 });
 
+test('programs of tools are named where the tools are', async (t) => {
+  const fixtures = new Fixtures(t), start = fixtures.read(fixtures.packageDir, 'template/start/src/programs.ts');
+  const dir = await fixtures.configure(fixtures.repo('gunesis-core', { 'package.json': JSON.stringify({ name: '@gunesis-game/gunesis-core', version: '0.0.1' }) }));
+  const name = (folder: string) => fixtures.write(dir, { 'src/programs.ts': start.replace('ChildProcesses<', `ChildProcesses<\n  | 'folder:Work/packages/${folder}/ucrt64/bin/g++.exe'`) });
+  name('gcc');
+  await fixtures.configure(dir);
+  // An earlier version had longer names, and the launcher would end what is there.
+  name('gunesis-game-gcc');
+  await assert.rejects(fixtures.configure(dir), /names programs in "folder:Work\/packages\/gunesis-game-gcc\/", but no tool of this app is there\. They are in: gcc/);
+  name('python');
+  await assert.rejects(fixtures.configure(dir), /packages\/python/);
+});
+
 test('the class can have another name and place', async (t) => {
   const fixtures = new Fixtures(t);
   const dir = await fixtures.configure(fixtures.repo('sample', { 'src/deep/thing.ts': `import type { ProjectApp } from '../../config/gunesis/project-app.ts';\n/** export class Not implements ProjectApp {} */\nexport class Thing implements ProjectApp {}\n`, 'src/programs.ts': fixtures.read(fixtures.packageDir, 'template/start/src/programs.ts') }));

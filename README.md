@@ -146,6 +146,8 @@ async build(place: BuildPlace): Promise<void> {
 - The last list says where the C++ files are. Sources are named, and headers included, by their path in one of these folders.
 - The app has to name the compiler's programs in `src/programs.ts`, and those that it makes.
 
+The programs of a tool are named by where `place.joined` puts it: `folder:Work/packages/`, the name of the tool without its scope, and the path in it, such as `folder:Work/packages/gcc/ucrt64/bin/g++.exe`.
+
 ### Shared code, and what only one app needs
 
 Code that more than one app needs belongs in this package, and is written to `config/gunesis/` in every repo. A newer version replaces it. What only one app needs is a class in the app's own `src/`, which gets or creates the shared class and uses it. **No version of this package ever changes such a file.** So do not change shared code in an app to add something; pnpm refuses that.
@@ -167,6 +169,7 @@ Every pnpm command checks it again, and fails with an explanation if the repo:
 
 - has no class that implements `ProjectApp`, or more than one
 - has a changed file that belongs to this package. Delete it and install again to restore it.
+- names programs in `src/programs.ts` in the folder of a tool that it does not have
 - has C++ code, Blender or Godot files, textures, models, sounds, programs or keys anywhere, because it is public
 - has a dependency without a fixed version, except the tools, which it sets itself
 - breaks a rule of cf-infra-app

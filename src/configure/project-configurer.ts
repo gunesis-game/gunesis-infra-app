@@ -3,6 +3,7 @@ import type { AppliedRecord } from './applied-record.ts';
 import type { ForbiddenFiles } from './forbidden-files.ts';
 import type { ManagedFiles } from './managed-files.ts';
 import type { PnpmHooks } from './pnpm-hooks.ts';
+import type { ProgramPlaces } from './program-places.ts';
 import type { ProjectClassFinder } from './project-class-finder.ts';
 import type { ProjectManifest } from './project-manifest.ts';
 import type { StartFiles } from './start-files.ts';
@@ -16,6 +17,7 @@ export class ProjectConfigurer {
   readonly #classes: ProjectClassFinder;
   readonly #forbidden: ForbiddenFiles;
   readonly #manifest: ProjectManifest;
+  readonly #programs: ProgramPlaces;
   readonly #contract: PnpmHooks;
   readonly #files: TextFiles;
 
@@ -26,6 +28,7 @@ export class ProjectConfigurer {
     classes: ProjectClassFinder,
     forbidden: ForbiddenFiles,
     manifest: ProjectManifest,
+    programs: ProgramPlaces,
     contract: PnpmHooks,
     files: TextFiles,
   ) {
@@ -35,6 +38,7 @@ export class ProjectConfigurer {
     this.#classes = classes;
     this.#forbidden = forbidden;
     this.#manifest = manifest;
+    this.#programs = programs;
     this.#contract = contract;
     this.#files = files;
   }
@@ -52,7 +56,7 @@ export class ProjectConfigurer {
     const previous = this.#record.read(dir);
     if (previous === undefined && this.#classes.find(dir).length === 0) this.#start.write(dir);
     const classes = this.#classes.find(dir);
-    const problems = [...this.#forbidden.check(dir), ...this.#manifest.check(dir)];
+    const problems = [...this.#forbidden.check(dir), ...this.#manifest.check(dir), ...this.#programs.check(dir)];
     if (classes.length === 0) problems.push('no class in src/ implements ProjectApp from config/gunesis/project-app.ts');
     if (classes.length > 1) problems.push(`only one class may implement ProjectApp, and not ${classes.map(({ name, file }) => `${name} in src/${file}`).join(' and ')}`);
     const [project] = classes;
