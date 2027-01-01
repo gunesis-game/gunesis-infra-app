@@ -96,6 +96,33 @@ test('a new core reaches the app that uses it', async (t) => {
   assert.doesNotMatch(await page.text(), /did not work/);
 });
 
+test('an app that builds nothing hears of each new release, and talks with its program', async (t) => {
+  const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir(), core = fixtures.work(data, 'sample-core');
+  fixtures.write(core, { 'files/core.txt': 'one' });
+  const dirs = [await samples.core(), await samples.reader()];
+  const alone = await fixtures.run([dirs[1]!], data);
+  await fixtures.until(() => new Page(alone.origin, 'sample-reader').text(), (text) => text.includes('Waiting for sample-core, which is not open'));
+  await alone.close();
+
+  const { origin, close } = await fixtures.run(dirs, data), page = new Page(origin, 'sample-reader');
+  await Promise.all([page.text(), new Page(origin, 'sample-core').text()]);
+  const heard = async (text: string) => { await fixtures.until(() => page.text(), (found) => found.includes(text.replaceAll('"', '&quot;')) && found.includes('class="status">Ready<')); };
+  await heard('heard "one\\n"');
+  // Its own files change nothing about what it uses.
+  fixtures.write(fixtures.work(data, 'sample-reader'), { 'files/own.txt': 'mine' });
+  fixtures.write(core, { 'files/core.txt': 'two' });
+  await heard('heard "one\\ntwo\\n"');
+  fixtures.write(core, { 'files/core.txt': 'unreadable' });
+  await fixtures.until(() => page.text(), (text) => text.includes('Something went wrong: nobody can read this'));
+  assert.deepEqual(releases(fixtures.work(data, 'sample-reader')), []);
+  await close();
+
+  // What is here is used at the next start, also when the other app is not open.
+  fixtures.write(core, { 'files/core.txt': 'three' });
+  const again = await fixtures.run([dirs[1]!], data), other = new Page(again.origin, 'sample-reader');
+  await fixtures.until(() => other.text(), (text) => text.includes('nobody can read this'));
+});
+
 test('a build waits until the releases that it uses were made from the same ones', async (t) => {
   const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir();
   const core = fixtures.work(data, 'sample-core'), tool = fixtures.work(data, 'sample-tool'), last = fixtures.work(data, 'sample-last');

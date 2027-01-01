@@ -113,7 +113,13 @@ If tests need something that is only there while another app runs, such as the a
 
 Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own. Windows hides what a program opens, unless the app starts it with `window: true`, such as a game that people want to see.
 
-### The compiler and Python
+`place.start` starts one that stays open. What it writes comes to `hear`, line by line, and `send` gives it a line. So the app can talk with it, and nothing needs a port. On Windows, a program should look whether a line is there before it reads, because waiting for one can hold up the start of other programs.
+
+### An app that builds nothing
+
+Without `build` an app has no releases, such as one that only opens a program for people. It still keeps and shares its files. `refreshed` is called once after the start, and again for each new release of an app in `uses`. There, `place.used('sample-core')` is the folder of that release, and `place.joined` the one of a tool. Libraries that a running program has loaded cannot be replaced on Windows, so start it with a copy.
+
+### The tools, such as the compiler and Python
 
 **They are set by this package, and installed by pnpm.** [`template/tools.json`](template/tools.json) says which app gets which tools, and in which version. With every pnpm command, exactly these are put into the app's `dependencies`, and pnpm installs them in the same run. What an author changes there by hand is set back, so all apps use the same version.
 
@@ -126,6 +132,7 @@ For a new version of a tool: change its file in [`tools/`](tools), let the workf
 | GCC 16.2.0 | `join(await place.joined('@gunesis-game/gcc'), 'ucrt64/bin/g++.exe')` | From MSYS2, UCRT64. Its folder has to be called `ucrt64`, or it does not find its own files. |
 | Python 3.13.17 | `join(await place.joined('@gunesis-game/python'), 'python.exe')` | With SCons and zstandard, for Godot's build |
 | The source of Godot 4.8 | `await place.joined('@gunesis-game/godot')` | Without most of its C# module, the translated documentation and the Java files for Android |
+| Blender 5.2.6 LTS | `join(await place.joined('@gunesis-game/blender'), 'blender.exe')` | Without pip, compiling Python modules, and the file that opens a console |
 
 The compiler needs `TEMP`, and its own `bin` folder in `PATH`; `CppCompiler` takes care of that. SCons needs `PROCESSOR_ARCHITECTURE`.
 
@@ -210,9 +217,6 @@ A release with a source has to stay for as long as its packages can be downloade
 
 ## Not in it yet
 
-- The history of the app's files: keeping, sharing and going back to versions
 - Comparing the descriptions of stored events with those of the last version
-- The packages with Blender
-- Making all apps use the same version of the compiler
-- Tests that need a running manager and shards
+- Sharing files each by itself, for those that nobody can merge, such as Blender files
 - Two versions of a large source side by side while one is upgraded

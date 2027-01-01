@@ -1,10 +1,14 @@
 {
   "versions": {
+    "@gunesis-game/blender": "5.2.6-1",
     "@gunesis-game/gcc": "16.2.0-1",
     "@gunesis-game/godot": "4.8.0-1",
     "@gunesis-game/python": "3.13.17-1"
   },
   "apps": {
+    "gunesis-blender": [
+      "@gunesis-game/blender"
+    ],
     "gunesis-core": [
       "@gunesis-game/gcc"
     ],

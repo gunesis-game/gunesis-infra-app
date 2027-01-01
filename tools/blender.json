@@ -1,0 +1,40 @@
+{
+  "title": "Blender 5.2.6 LTS for Windows",
+  "version": "5.2.6-1",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://www.blender.org",
+  "downloads": [
+    {
+      "url": "https://download.blender.org/release/Blender5.2/blender-5.2.6-windows-x64.zip",
+      "sha256": "005457c5228eb777adadc3587a8d8eef864cac730b92001f6cffd1918c1f033e",
+      "take": "blender-5.2.6-windows-x64/",
+      "into": ""
+    }
+  ],
+  "leaveOut": [
+    "\\.(?:pdb|lib|pyc|cmd)$",
+    "^5\\.2/python/lib/site-packages/(?:pip|setuptools|pkg_resources|Cython|mesonbuild|[^/]+/(?:.+/)?tests?)/"
+  ],
+  "adds": {},
+  "paths": [],
+  "samples": {
+    "sample.py": "import bpy, numpy, os\nbpy.ops.wm.save_as_mainfile(filepath=os.path.abspath('sample.blend'))\nbpy.ops.export_scene.gltf(filepath=os.path.abspath('sample.glb'), export_format='GLB')\nassert open('sample.glb', 'rb').read(4) == b'glTF'\nprint('made a model with', bpy.app.version_string)\n"
+  },
+  "checks": [
+    {
+      "program": "{tool}/blender.exe",
+      "options": ["--background", "--factory-startup", "--python-exit-code", "1", "--python", "sample.py"],
+      "says": "made a model with 5.2.6 LTS"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://download.blender.org/source/blender-5.2.6.tar.xz",
+      "sha256": "6f828baa187631f2ac16652cc9c03bde9628ea02c7cf4991ecbeef8f7cf3daea"
+    },
+    {
+      "url": "https://download.blender.org/source/blender-with-libraries-5.2.0.tar.xz",
+      "sha256": "c047fb0cbb9897a600929ea9d2269182a8b966f5bb48771ff959cc0032d17c2c"
+    }
+  ]
+}

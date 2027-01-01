@@ -37,6 +37,8 @@ export class ProjectPipeline {
   readonly #runner: TestRunner;
   /** What the tests need from other apps. */
   readonly #prepare: () => Promise<Readonly<Record<string, string>>>;
+  /** Tells an app that builds nothing that the releases it uses are here. */
+  readonly #refreshed: () => Promise<void>;
   readonly #contexts: ProjectContexts;
   readonly #record: JsonFile<PipelineState>;
   readonly #log: ProjectLog;
@@ -54,6 +56,8 @@ export class ProjectPipeline {
   #source: readonly Omit<ReleasedFile, 'size'>[] | undefined;
   /** The release whose longer tests were tried, also if they could not run. */
   #tried: string | undefined;
+  /** The releases that an app without a build was told about. */
+  #told: string | undefined;
   #wanted = false;
   #forced = false;
   #working: Promise<void> | undefined;
@@ -74,6 +78,7 @@ export class ProjectPipeline {
     collector: TestCollector,
     runner: TestRunner,
     prepare: () => Promise<Readonly<Record<string, string>>>,
+    refreshed: () => Promise<void>,
     contexts: ProjectContexts,
     record: JsonFile<PipelineState>,
     log: ProjectLog,
@@ -91,6 +96,7 @@ export class ProjectPipeline {
     this.#collector = collector;
     this.#runner = runner;
     this.#prepare = prepare;
+    this.#refreshed = refreshed;
     this.#contexts = contexts;
     this.#record = record;
     this.#log = log;
@@ -202,7 +208,6 @@ export class ProjectPipeline {
   }
 
   async #once(): Promise<void> {
-    if (this.#app.build === undefined) return this.#show('ready', 'Ready');
     const { signal } = this.#stopping;
     for (const app of this.#ask) {
       this.#ask.delete(app);
@@ -210,6 +215,7 @@ export class ProjectPipeline {
     }
     const waiting = this.#used.waiting();
     if (waiting.length > 0) return this.#show('waiting', waiting.join('. '));
+    if (this.#app.build === undefined) return this.#serve();
 
     const files = await this.#mirror.update(), { name, version, dependencies } = this.#packages.app(), from = this.#used.from();
     const number = createHash('sha256').update(JSON.stringify([name, version, Object.entries(dependencies).sort(), Object.entries(from), files.map(({ path, hash }) => [path, hash])])).digest('hex').slice(0, 16);
@@ -240,6 +246,16 @@ export class ProjectPipeline {
     } finally {
       await this.#tree.remove(candidate).catch(() => {});
     }
+  }
+
+  /** What an app without a build does instead. */
+  async #serve(): Promise<void> {
+    const from = JSON.stringify(this.#used.from());
+    if (this.#told !== from) {
+      await this.#refreshed();
+      this.#told = from;
+    }
+    this.#show('ready', 'Ready');
   }
 
   /** Returns the files of the candidate, or what was wrong. */

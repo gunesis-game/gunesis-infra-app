@@ -87,7 +87,7 @@ export class ProjectRunner {
       app, work.path, tree,
       new FileMirror(tree, this.#files, inside('mirror'), app.ignores ?? [], new JsonFile(inside('mirror.json'), { files: {} })),
       packages, this.#used, store, this.#programs,
-      new TestCollector(app, tree), new TestRunner(this.#programs, tree, inside('scratch')), async () => await app.prepareTests?.(this.#place) ?? {},
+      new TestCollector(app, tree), new TestRunner(this.#programs, tree, inside('scratch')), async () => await app.prepareTests?.(this.#place) ?? {}, async () => await app.refreshed?.(this.#place),
       this.#contexts, new JsonFile<PipelineState>(inside('state.json'), { paused: false, long: {} }), this.#log,
       () => void this.#tell(false), () => this.#versions.settle(),
     );
@@ -101,7 +101,7 @@ export class ProjectRunner {
       this.#pipeline, this.#contexts, tree, kept, new JsonFile(inside('history/versions.json'), { place: '', held: false, conflicts: [] }), inside('theirs'), this.#log,
       () => void this.#tellVersion(),
     );
-    this.#place = new ProjectPlace(this.#files, inside('kept'), this.#programs, this.#pipeline, store, this.#messages, this.#contexts, this.#log);
+    this.#place = new ProjectPlace(this.#files, inside('kept'), this.#programs, this.#pipeline, store, this.#used, packages, this.#messages, this.#contexts, this.#log);
     this.#watcher = new FolderWatcher(this.#files, 1000, this.#log);
     this.#ready = this.#start(work.path, tree);
     // Every request waits for this, and then gets the error.

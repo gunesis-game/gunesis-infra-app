@@ -53,6 +53,26 @@ ${more}
   }`);
   }
 
+  /** Builds nothing. Shows the core's text to a program that runs, and writes down what that one answers. */
+  reader(): Promise<string> {
+    return this.#app('sample-reader', `
+  readonly uses = ['sample-core'];
+  #program: any;
+  readonly #heard: string[] = [];
+
+  async refreshed(place: AppPlace): Promise<void> {
+    const text = await readFile(join(place.used('sample-core'), 'public', 'core.txt'), 'utf8');
+    if (text.includes('unreadable')) throw new Error('nobody can read this');
+    const script = "let all = ''; process.stdin.on('data', (part) => { all += part; console.log('heard ' + JSON.stringify(all)); }).on('end', () => process.stdout.write('not a whole line'));";
+    this.#program ??= place.start(process.execPath, ['-e', script], { hear: (line) => this.#heard.push(line) });
+    this.#program.send(text);
+  }
+
+  async page() {
+    return [{ title: 'Heard', lines: this.#heard }];
+  }`);
+  }
+
   async #app(name: string, body: string): Promise<string> {
     const dir = this.#fixtures.repo(name, {
       'src/programs.ts': this.#programs,

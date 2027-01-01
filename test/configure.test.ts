@@ -40,7 +40,8 @@ test('each app gets its tools in its dependencies, in the version for all apps',
   };
   const gcc = '@gunesis-game/gcc', godot = '@gunesis-game/godot', python = '@gunesis-game/python';
   assert.deepEqual((await set('gunesis-godot')).dependencies, { [gcc]: versions[gcc], [godot]: versions[godot], [python]: versions[python] });
-  assert.equal((await set('gunesis-blender')).dependencies, undefined);
+  assert.deepEqual((await set('gunesis-blender')).dependencies, { '@gunesis-game/blender': versions['@gunesis-game/blender'] });
+  assert.equal((await set('another')).dependencies, undefined);
   // What was set by hand is put right, and what is the author's own stays.
   const { dependencies, devDependencies } = await set('gunesis-core', { dependencies: { other: '1.0.0', [gcc]: '^1.0.0', [`${gcc}-1`]: '1.0.0', [python]: '1.0.0', [`${gcc}-help`]: '1.0.0' }, devDependencies: { [gcc]: '1.0.0' } });
   assert.deepEqual(dependencies, { [gcc]: versions[gcc], [`${gcc}-help`]: '1.0.0', other: '1.0.0' });

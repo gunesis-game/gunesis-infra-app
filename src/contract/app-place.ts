@@ -10,6 +10,10 @@ export interface AppPlace {
   readonly workspace: string;
   /** The folder with the files of the release in use, or undefined if there is none yet. */
   release(): Promise<string | undefined>;
+  /** The folder with the files of the newest release of an app in `uses`. Throws an error if there is none here yet. */
+  used(app: string): string;
+  /** The folder of a tool that comes in pieces, put together as in `BuildPlace`. */
+  joined(tool: string): Promise<string>;
   /**
    * Starts a program, which has to be in the list in `src/programs.ts`. The page shows it, with a button that ends it.
    * It is asked to finish by closing its standard input, and is ended by force if it does not.
