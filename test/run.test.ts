@@ -167,6 +167,24 @@ test('programs are asked to finish, and none is left', async (t) => {
   rmSync(join(tool, 'releases', current, 'files/tool.exe'));
 });
 
+test('what was refused is tried once more at the next start', async (t) => {
+  const fixtures = new Fixtures(t), data = fixtures.temporaryDir(), work = fixtures.work(data, 'sample-core'), dirs = [await new Samples(fixtures).core()];
+  // Such as a PC that is shut down: the files are good, but the build fails.
+  fixtures.write(work, { 'files/core.txt': 'one', 'build/outside': '' });
+  const first = await fixtures.run(dirs, data);
+  await new Page(first.origin, 'sample-core').text();
+  const { refused } = await fixtures.until(() => state(work), (found) => found.refused !== undefined);
+  assert.match(refused.why, /ended from outside/);
+  await first.close();
+
+  rmSync(join(work, 'build/outside'));
+  const again = await fixtures.run(dirs, data);
+  await new Page(again.origin, 'sample-core').text();
+  const { current, refused: left } = await fixtures.until(() => state(work), (found) => found.current !== undefined);
+  assert.equal(current, refused.number, 'made from the same files');
+  assert.equal(left, undefined);
+});
+
 test('an app that stops during a build ends it, and builds again at the next start', async (t) => {
   const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir(), tool = fixtures.work(data, 'sample-tool');
   fixtures.write(fixtures.work(data, 'sample-core'), { 'files/core.txt': 'one' });

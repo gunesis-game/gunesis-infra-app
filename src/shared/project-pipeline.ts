@@ -129,7 +129,8 @@ export class ProjectPipeline {
   }
 
   async start(): Promise<void> {
-    this.#state = await this.#record.read();
+    // What was refused is tried once more: the reason can have been outside the files, such as a PC that was shut down.
+    this.#state = { ...await this.#record.read(), refused: undefined };
     if (this.#state.current !== undefined) this.#release = await this.#store.find(this.#state.current);
     await this.#used.load();
     // What a sudden stop has left.

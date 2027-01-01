@@ -70,7 +70,7 @@ People work in the folder `files` of the app. Its page shows where that is.
 ### What happens after a change
 
 1. When nothing has changed for a second, the app copies what changed, and calculates a number from its files, its version, its packages and the releases that it uses. The same files give the same number on every PC.
-2. If there is a release with this number, it is used. If this number was refused before, it stays refused.
+2. If there is a release with this number, it is used. If this number was refused, it stays refused until somebody presses "Try again" or the app starts again, because the reason can have been outside the files, such as a PC that was shut down.
 3. Otherwise `build` makes a candidate, and the tests run. The first failure ends the list.
 4. If all passed, the candidate is the new release. Otherwise it is thrown away, the last release stays in use, and the page says why.
 5. The other apps are told, and those that have it in `uses` fetch what is in `gives`. An app waits until all releases that it uses were made from the same ones.

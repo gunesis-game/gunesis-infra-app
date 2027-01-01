@@ -21,6 +21,7 @@ export class Samples {
   async build(place: BuildPlace): Promise<void> {
     const text = await readFile(join(place.files, 'core.txt'), 'utf8');
     if (text.includes('broken')) throw new Error('core.txt, line 1: error: it is broken');
+    if ((await readdir(place.workspace)).includes('outside')) throw new Error('a program was ended from outside');
     await mkdir(join(place.candidate, 'public'));
     await writeFile(join(place.candidate, 'public', 'core.txt'), text);
     await writeFile(join(place.candidate, 'secret.txt'), text);
@@ -55,7 +56,7 @@ ${more}
   async #app(name: string, body: string): Promise<string> {
     const dir = this.#fixtures.repo(name, {
       'src/programs.ts': this.#programs,
-      'src/sample.ts': `import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+      'src/sample.ts': `import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { AppPlace } from '../config/gunesis/app-place.ts';
 import type { AppRequest } from '../config/gunesis/app-request.ts';
