@@ -109,7 +109,7 @@ A test is a program that is started, ends by itself with 0, in time, and has wri
 
 ### Programs
 
-Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own.
+Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own. Windows hides what a program opens, unless the app starts it with `window: true`, such as a game that people want to see.
 
 ### The compiler and Python
 

@@ -107,6 +107,14 @@ test('stops at a calculation without a result, uses libraries of Windows, and ca
   await assert.rejects(build(), /stopping/);
 });
 
+test('a program shows its window only if the app says so', async (t) => {
+  const { dir, build, write } = start(t), programs = new ProgramStarter();
+  write({ 'files/window.cpp': '#include <windows.h>\n#include <cstdio>\nint main() { STARTUPINFOA how; GetStartupInfoA(&how); std::puts((how.dwFlags & STARTF_USESHOWWINDOW) && how.wShowWindow == SW_HIDE ? "hidden" : "shown"); }\n' });
+  await build([{ name: 'window.exe', sources: ['window.cpp'] }]);
+  const said = async (settings?: { window: boolean }) => (await programs.run(join(dir, 'candidate-1/window.exe'), [], settings)).output.trim();
+  assert.deepEqual([await said(), await said({ window: false }), await said({ window: true })], ['hidden', 'hidden', 'shown']);
+});
+
 test('is tested with the version that the apps get', () => {
   assert.equal(manifest.devDependencies[gcc], JSON.parse(readFileSync(join(import.meta.dirname, '../template/tools.json'), 'utf8')).versions[gcc]);
 });

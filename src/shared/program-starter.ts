@@ -17,12 +17,12 @@ export class ProgramStarter {
     return [...this.#running.values()];
   }
 
-  start(program: string, options: readonly string[], { folder = dirname(program), environment = {}, seconds }: ProgramSettings = {}): StartedProgram {
+  start(program: string, options: readonly string[], { folder = dirname(program), environment = {}, seconds, window = false }: ProgramSettings = {}): StartedProgram {
     if (this.#stopped) throw new Error('the app is stopping');
     const began = Date.now(), id = ++this.#last, ending = Promise.withResolvers<ProgramResult>();
     let output = '', late = false, limit: NodeJS.Timeout | undefined;
     // The line to it is its standard input. Windows closes it if this app crashes, so nothing keeps running unnoticed.
-    const child = spawn(program, options, { cwd: folder, env: { ...process.env, ...environment }, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(program, options, { cwd: folder, env: { ...process.env, ...environment }, windowsHide: !window, stdio: ['pipe', 'pipe', 'pipe'] });
     child.stdin.on('error', () => {});
     for (const stream of [child.stdout, child.stderr]) {
       stream.setEncoding('utf8');
