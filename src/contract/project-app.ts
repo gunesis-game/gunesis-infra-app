@@ -37,6 +37,12 @@ export interface ProjectApp {
    */
   prepareTests?(place: AppPlace): Promise<Readonly<Record<string, string>>>;
   /**
+   * Called once after the start, and each time that something in the app's files has changed and nothing more does for a
+   * second, except in the folders in `ignores`. One call at a time. If it throws an error, the log shows its message, and
+   * it is called again after a minute.
+   */
+  changed?(place: AppPlace): Promise<void>;
+  /**
    * Answers a command or query of another app, or a button of `page`. What it returns is sent back as JSON. Another app
    * is answered within a few seconds, so do not wait for long work. Only gets those of the user at this PC.
    */

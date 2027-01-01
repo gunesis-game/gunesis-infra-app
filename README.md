@@ -119,6 +119,8 @@ Every program is started directly, and has an open line to the app, its standard
 
 Without `build` an app has no releases, such as one that only opens a program for people. It still keeps and shares its files. `refreshed` is called once after the start, and again for each new release of an app in `uses`. There, `place.used('sample-core')` is the folder of that release, and `place.joined` the one of a tool. Libraries that a running program has loaded cannot be replaced on Windows, so start it with a copy.
 
+**Single files go from one app to another without a release.** An app with `changed` hears of each change in its files. There it can `place.give(files)`, which lets other apps take these files, and tell one of them the list with `place.command`. That app calls `place.take('sample-core', files, 'folder')`, and the folder in its own files then has exactly these. They are checked before they are put in place, and only what is different is copied. Name that folder in `ignores`, so that nothing is built, kept or shared because of it. An app that was not open misses the command, so it has to ask with `place.query` in its own `changed`, which is also called once after the start.
+
 ### The tools, such as the compiler and Python
 
 **They are set by this package, and installed by pnpm.** [`template/tools.json`](template/tools.json) says which app gets which tools, and in which version. With every pnpm command, exactly these are put into the app's `dependencies`, and pnpm installs them in the same run. What an author changes there by hand is set back, so all apps use the same version.

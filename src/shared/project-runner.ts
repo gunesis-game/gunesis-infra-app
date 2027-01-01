@@ -10,6 +10,7 @@ import type { StateProducer } from '../state-producer.ts';
 import type { StopContext } from '../stop-context.ts';
 import type { UserFiles } from '../user-files.ts';
 import type { AppNews } from './app-news.ts';
+import { FileExchange } from './file-exchange.ts';
 import { FileHistory } from './file-history.ts';
 import { FileListChecker } from './file-list-checker.ts';
 import { FileMirror } from './file-mirror.ts';
@@ -36,6 +37,7 @@ import { ProjectPipeline } from './project-pipeline.ts';
 import { ProjectPlace } from './project-place.ts';
 import { ReleaseGiver } from './release-giver.ts';
 import { ReleaseStore } from './release-store.ts';
+import { RepeatedWork } from './repeated-work.ts';
 import { Several } from './several.ts';
 import { TestCollector } from './test-collector.ts';
 import { TestRunner } from './test-runner.ts';
@@ -68,6 +70,7 @@ export class ProjectRunner {
   readonly #versions: VersionKeeper;
   readonly #place: ProjectPlace;
   readonly #watcher: FolderWatcher;
+  readonly #changed: RepeatedWork;
   readonly #ready: Promise<void>;
   readonly #messages: ProjectMessages;
 
@@ -101,8 +104,10 @@ export class ProjectRunner {
       this.#pipeline, this.#contexts, tree, kept, new JsonFile(inside('history/versions.json'), { place: '', held: false, conflicts: [] }), inside('theirs'), this.#log,
       () => void this.#tellVersion(),
     );
-    this.#place = new ProjectPlace(this.#files, inside('kept'), this.#programs, this.#pipeline, store, this.#used, packages, this.#messages, this.#contexts, this.#log);
-    this.#watcher = new FolderWatcher(this.#files, 1000, this.#log);
+    this.#place = new ProjectPlace(this.#files, inside('kept'), this.#programs, this.#pipeline, store, this.#used, packages,
+      new FileExchange(this.#name, shared, this.#files, inside('exchange'), tree, checker, patience, several, new JsonFile(inside('exchange.json'), { given: [], saved: [] })), this.#messages, this.#contexts, this.#log);
+    this.#watcher = new FolderWatcher(this.#files, ignored, 1000, this.#log);
+    this.#changed = new RepeatedWork(async () => await app.changed?.(this.#place), 60_000, (error) => this.#log.line(`What changed could not be used: ${error.message}`));
     this.#ready = this.#start(work.path, tree);
     // Every request waits for this, and then gets the error.
     this.#ready.catch((error) => this.#log.line(`The app could not start: ${(error as Error).stack}`));
@@ -124,6 +129,7 @@ export class ProjectRunner {
 
   async stop(context: StopContext): Promise<void> {
     this.#watcher.stop();
+    this.#changed.stop();
     this.#stopping.abort(new Error('the app is stopping'));
     const news: AppNews = { status: { kind: 'closed', line: 'Closed' }, release: this.#pipeline.release?.number, address: this.#mount.pathUrl.href, asks: false };
     // Some seconds are left for what follows the end of the programs.
@@ -138,8 +144,10 @@ export class ProjectRunner {
     this.#watcher.start(() => {
       this.#versions.changed();
       if (this.#app.build !== undefined) this.#pipeline.look();
+      this.#changed.start();
     });
     await this.#pipeline.start();
+    this.#changed.start();
     void this.#tell(true);
   }
 

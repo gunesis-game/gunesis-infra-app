@@ -1,4 +1,5 @@
 import type { AppPlace } from './app-place.ts';
+import type { FileExchange } from './file-exchange.ts';
 import type { PackageFolders } from './package-folders.ts';
 import type { ProgramResult } from './program-result.ts';
 import type { ProgramSettings } from './program-settings.ts';
@@ -8,6 +9,7 @@ import type { ProjectLog } from './project-log.ts';
 import type { ProjectMessages } from './project-messages.ts';
 import type { ProjectPipeline } from './project-pipeline.ts';
 import type { ReleaseStore } from './release-store.ts';
+import type { ReleasedFile } from './released-file.ts';
 import type { StartedProgram } from './started-program.ts';
 import type { UsedReleases } from './used-releases.ts';
 
@@ -20,11 +22,12 @@ export class ProjectPlace implements AppPlace {
   readonly #store: ReleaseStore;
   readonly #used: UsedReleases;
   readonly #packages: PackageFolders;
+  readonly #exchange: FileExchange;
   readonly #messages: ProjectMessages;
   readonly #contexts: ProjectContexts;
   readonly #log: ProjectLog;
 
-  constructor(files: string, workspace: string, programs: ProgramStarter, pipeline: ProjectPipeline, store: ReleaseStore, used: UsedReleases, packages: PackageFolders, messages: ProjectMessages, contexts: ProjectContexts, log: ProjectLog) {
+  constructor(files: string, workspace: string, programs: ProgramStarter, pipeline: ProjectPipeline, store: ReleaseStore, used: UsedReleases, packages: PackageFolders, exchange: FileExchange, messages: ProjectMessages, contexts: ProjectContexts, log: ProjectLog) {
     this.files = files;
     this.workspace = workspace;
     this.#programs = programs;
@@ -32,6 +35,7 @@ export class ProjectPlace implements AppPlace {
     this.#store = store;
     this.#used = used;
     this.#packages = packages;
+    this.#exchange = exchange;
     this.#messages = messages;
     this.#contexts = contexts;
     this.#log = log;
@@ -64,6 +68,14 @@ export class ProjectPlace implements AppPlace {
 
   query(app: string, name: string, input?: unknown): Promise<unknown> {
     return this.#ask(app, 'query', name, input);
+  }
+
+  async give(files: readonly ReleasedFile[]): Promise<void> {
+    return this.#exchange.give(await this.#contexts.current(new AbortController().signal), files);
+  }
+
+  async take(app: string, files: unknown, folder: string): Promise<readonly string[]> {
+    return this.#exchange.take(await this.#contexts.current(new AbortController().signal), app, files, folder);
   }
 
   log(text: string): void {

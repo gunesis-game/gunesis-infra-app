@@ -123,6 +123,40 @@ test('an app that builds nothing hears of each new release, and talks with its p
   await fixtures.until(() => other.text(), (text) => text.includes('nobody can read this'));
 });
 
+test('files go from one app to another, and only what has changed', async (t) => {
+  const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir();
+  const giver = fixtures.work(data, 'sample-giver'), taker = fixtures.work(data, 'sample-taker'), folder = join(taker, 'files/from-giver');
+  const inside = () => Object.fromEntries(readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).map((one) => [one.name, readFileSync(join(one.parentPath, one.name), 'utf8')]).sort());
+  const dirs = [await samples.giver(), await samples.taker()];
+  fixtures.write(giver, { 'files/One thing.txt': 'one', 'files/below/two.txt': 'two' });
+  fixtures.write(taker, { 'files/own.txt': 'own', 'files/from-giver/old.txt': 'old' });
+
+  // The other one is not open yet. It asks by itself when it starts.
+  const { origin } = await fixtures.run(dirs, data), from = new Page(origin, 'sample-giver'), to = new Page(origin, 'sample-taker');
+  await fixtures.until(() => from.text(), (text) => text.includes('<p>nobody</p>'));
+  await fixtures.until(() => to.text(), (text) => text.includes('took One thing.txt and below/two.txt') && text.includes('class="status">Ready<'));
+  assert.deepEqual(inside(), { 'One thing.txt': 'one', 'two.txt': 'two' });
+  const before = releases(taker);
+  assert.equal(before.length, 1);
+
+  fixtures.write(giver, { 'files/below/two.txt': 'three' });
+  await fixtures.until(() => to.text(), (text) => text.includes('<p>took below/two.txt</p>'));
+  await fixtures.until(() => from.text(), (text) => text.includes('<p>the taker</p>'));
+  rmSync(join(giver, 'files/One thing.txt'));
+  await fixtures.until(() => inside(), (files) => Object.keys(files).length === 1);
+  assert.deepEqual(inside(), { 'two.txt': 'three' });
+
+  // It was not a change of the app's own files.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.match(await to.text(), /<p>changed 1</);
+  assert.deepEqual(releases(taker), before);
+  fixtures.write(taker, { 'files/own.txt': 'mine' });
+  await fixtures.until(() => to.text(), (text) => text.includes('<p>changed 2<'));
+
+  fixtures.write(giver, { 'files/bad.txt': '' });
+  await fixtures.until(() => from.text(), (text) => text.includes('What changed could not be used: this must not be given'));
+});
+
 test('a build waits until the releases that it uses were made from the same ones', async (t) => {
   const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir();
   const core = fixtures.work(data, 'sample-core'), tool = fixtures.work(data, 'sample-tool'), last = fixtures.work(data, 'sample-last');

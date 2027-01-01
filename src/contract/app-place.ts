@@ -1,5 +1,6 @@
 import type { ProgramResult } from './program-result.ts';
 import type { ProgramSettings } from './program-settings.ts';
+import type { ReleasedFile } from './released-file.ts';
 import type { StartedProgram } from './started-program.ts';
 
 /** What an app can use at any moment. */
@@ -25,6 +26,17 @@ export interface AppPlace {
   command(app: string, name: string, input?: unknown): Promise<unknown>;
   /** Asks another app of the project for something. Throws an error if it is not open or refuses. */
   query(app: string, name: string, input?: unknown): Promise<unknown>;
+  /**
+   * Lets other apps take these files of this app, and no others any more. They are described as they are now, or as they
+   * were when they were given before. The other app has to be told the list, such as with `command`.
+   */
+  give(files: readonly ReleasedFile[]): Promise<void>;
+  /**
+   * Makes a folder in the app's files have exactly these files, which another app gives. So what else is in it is
+   * removed. Name the folder in `ignores` if nothing is to be built because of it. Checks the list, and returns the paths
+   * of what was put in place. If a file cannot be reached, nothing changes.
+   */
+  take(app: string, files: unknown, folder: string): Promise<readonly string[]>;
   /** Writes a line in the log, which the page shows. */
   log(text: string): void;
 }
