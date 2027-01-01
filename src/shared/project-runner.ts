@@ -87,7 +87,7 @@ export class ProjectRunner {
       app, work.path, tree,
       new FileMirror(tree, this.#files, inside('mirror'), app.ignores ?? [], new JsonFile(inside('mirror.json'), { files: {} })),
       packages, this.#used, store, this.#programs,
-      new TestCollector(app, tree), new TestRunner(this.#programs, tree, inside('scratch')),
+      new TestCollector(app, tree), new TestRunner(this.#programs, tree, inside('scratch')), async () => await app.prepareTests?.(this.#place) ?? {},
       this.#contexts, new JsonFile<PipelineState>(inside('state.json'), { paused: false, long: {} }), this.#log,
       () => void this.#tell(false), () => this.#versions.settle(),
     );

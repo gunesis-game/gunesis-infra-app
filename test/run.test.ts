@@ -143,6 +143,28 @@ test('a failed test refuses, and a failed longer test only marks the release', a
   await fixtures.until(() => readdirSync(join(tool, 'candidates')), (left) => left.length === 0, 5);
 });
 
+test('tests get what they need from another app, and wait until it is there', async (t) => {
+  const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir(), tool = fixtures.work(data, 'sample-tool');
+  fixtures.write(fixtures.work(data, 'sample-core'), { 'files/core.txt': 'one' });
+  fixtures.write(tool, {
+    'files/away': '', 'files/tool.mjs': 'console.log("got", ...process.argv.slice(2))',
+    'files/tests.json': JSON.stringify([false, true].map((long) => ({ name: `asks ${long}`, program: 'tool.exe', options: ['{release}/tool.mjs', 'at={doubled}'], says: ['got at=42'], seconds: 10, long }))),
+  });
+  const prepare = `
+  async prepareTests(place: AppPlace): Promise<Record<string, string>> {
+    if ((await readdir(place.files)).includes('away')) throw new Error('nobody is there');
+    return { doubled: String(await place.query('sample-core', 'double', 21)) };
+  }
+`;
+  const { origin } = await fixtures.run([await samples.core(), await samples.tool('sample-tool', prepare)], data), page = new Page(origin, 'sample-tool');
+  await Promise.all([page.text(), new Page(origin, 'sample-core').text()]);
+  await fixtures.until(() => page.text(), (text) => text.includes('The tests have to wait: nobody is there'));
+  assert.deepEqual([state(tool).refused, state(tool).current], [undefined, undefined]);
+  rmSync(join(tool, 'files/away'));
+  const { current, long } = await fixtures.until(() => state(tool), (found) => Object.keys(found.long ?? {}).length > 0);
+  assert.equal(long[current][0].ok, true);
+});
+
 test('programs are asked to finish, and none is left', async (t) => {
   const fixtures = new Fixtures(t), samples = new Samples(fixtures), data = fixtures.temporaryDir(), tool = fixtures.work(data, 'sample-tool');
   fixtures.write(fixtures.work(data, 'sample-core'), { 'files/core.txt': 'one' });

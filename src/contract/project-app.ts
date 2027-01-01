@@ -25,6 +25,12 @@ export interface ProjectApp {
   /** The tests of a candidate, the quickest first. Those that are beside the app's files are added by themselves. */
   tests?(): readonly ProjectTest[];
   /**
+   * What the tests need that is only there while another app runs, such as an address. Each name stands in their
+   * `options` as `{name}`. Called each time before tests run. If it throws an error, the candidate is not refused: it
+   * waits, and is tried again after a while.
+   */
+  prepareTests?(place: AppPlace): Promise<Readonly<Record<string, string>>>;
+  /**
    * Answers a command or query of another app, or a button of `page`. What it returns is sent back as JSON. Another app
    * is answered within a few seconds, so do not wait for long work. Only gets those of the user at this PC.
    */

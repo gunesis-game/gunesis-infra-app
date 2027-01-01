@@ -107,6 +107,8 @@ A test is a program that is started, ends by itself with 0, in time, and has wri
 [{ "name": "adding", "program": "tests.exe", "options": ["{here}/numbers.txt"], "says": ["all right"], "seconds": 5 }]
 ```
 
+If tests need something that is only there while another app runs, such as the address of a server, the app asks for it in `prepareTests`. The options of its tests get it: `--server={server}`. If the other app is not open, the candidate is not refused. It waits, and is tried again after a minute.
+
 ### Programs
 
 Every program is started directly, and has an open line to the app, its standard input. **When that line closes, the program has to finish.** After 15 seconds it is ended by force. The line also closes if the app crashes. On Windows, reading it needs a thread of its own. Windows hides what a program opens, unless the app starts it with `window: true`, such as a game that people want to see.
