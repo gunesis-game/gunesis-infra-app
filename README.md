@@ -146,6 +146,7 @@ async build(place: BuildPlace): Promise<void> {
 
 - Call it once for each build, with all programs. What several of them use is compiled once.
 - The last list says where the C++ files are. Sources are named, and headers included, by their path in one of these folders.
+- With `shared: true` it makes a library that another program loads, such as `rules.dll`.
 - The app has to name the compiler's programs in `src/programs.ts`, and those that it makes.
 
 The programs of a tool are named by where `place.joined` puts it: `folder:Work/packages/`, the name of the tool without its scope, and the path in it, such as `folder:Work/packages/gcc/ucrt64/bin/g++.exe`.

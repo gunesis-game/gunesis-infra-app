@@ -65,6 +65,16 @@ test('two programs share what both use, with code from another app', async (t) =
   assert.deepEqual([moved.compiled, await moved.says('app.exe')], [0, 'app 4']);
 });
 
+test('makes a library that another program loads', async (t) => {
+  const { build, write } = start(t);
+  write({
+    'files/library/offered.cpp': '#include "own/half.h"\nextern "C" __declspec(dllexport) int offered(int number) { return half(number); }\n',
+    'files/library/user.cpp': '#include <cstdio>\n#include <windows.h>\nextern "C" __declspec(dllimport) int offered(int number);\nint main(int, char **words) {\n\tchar path[MAX_PATH] = "";\n\tstd::snprintf(path, sizeof path, "%s/../offered.dll", words[0]);\n\tHMODULE library = LoadLibraryA(path);\n\tif (library == nullptr) return 1;\n\tconst auto half = reinterpret_cast<decltype(&offered)>(reinterpret_cast<void *>(GetProcAddress(library, "offered")));\n\tstd::printf("library %d\\n", half(18));\n}\n',
+  });
+  const made = await build([tests, { name: 'offered.dll', sources: ['library/offered.cpp', 'own/half.cpp'], shared: true }, { name: 'user.exe', sources: ['library/user.cpp'] }]);
+  assert.deepEqual([made.compiled, await made.says('user.exe')], [4, 'library 9']);
+});
+
 test('compiles exactly what a change can reach', async (t) => {
   const { dir, build, write } = start(t);
   await build();
